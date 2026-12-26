@@ -152,29 +152,34 @@ class CarlaSession:
     def close(self) -> None:
         """Remove our actors and restore the settings. Safe to call twice."""
         actors, self._actors = self._actors[::-1], []  # sensors before their car
-        gone = 0
         for actor in actors:
             try:
-                # CARLA itself removes walkers that were hit and cars that got stuck.
-                if self.world.get_actor(actor.id) is None:
-                    gone += 1
-                    continue
                 if isinstance(actor, (carla.Sensor, carla.WalkerAIController)):
                     actor.stop()
-                if not actor.destroy():
-                    log.error("CARLA refused to destroy actor %d", actor.id)
+            except RuntimeError as error:
+                log.debug("Could not stop an actor: %s", error)
+        if actors:
+            # One batch ignores actors that CARLA has already removed itself, such as
+            # walkers that were hit and cars that got stuck.
+            try:
+                self.client.apply_batch_sync(
+                    [carla.command.DestroyActor(actor.id) for actor in actors], False
+                )
             except RuntimeError:
-                log.exception("Could not destroy an actor")
+                log.exception("Could not remove the actors")
         original, self._original = self._original, None
         if original is not None:
             try:
                 if actors:
                     self.world.tick()  # let the server process the removals
+                    ours = {actor.id for actor in actors}
+                    left = [a.id for a in self.world.get_actors() if a.id in ours]
+                    if left:
+                        log.error("CARLA did not remove actors %s", left)
             except RuntimeError:
                 log.exception("Final tick failed")
             try:
                 self.world.apply_settings(original)
             except RuntimeError:
                 log.exception("Could not restore the world settings")
-            log.info("Cleaned up %d actors (%d already gone) and restored settings",
-                     len(actors), gone)
+            log.info("Cleaned up %d actors and restored settings", len(actors))
