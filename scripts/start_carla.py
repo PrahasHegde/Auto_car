@@ -17,11 +17,13 @@ from src.sim.config import ServerConfig, load_config
 log = logging.getLogger("start_carla")
 
 
-def server_version(cfg: ServerConfig, timeout_s: float = 2.0) -> str | None:
+def server_version(cfg: ServerConfig, timeout_s: float = 5.0) -> str | None:
     try:
         client = carla.Client(cfg.host, cfg.port)
         client.set_timeout(timeout_s)
-        return client.get_server_version()
+        version = client.get_server_version()
+        client.get_world().get_map()  # the version answers before the town has loaded
+        return version
     except RuntimeError:
         return None
 
@@ -33,7 +35,8 @@ def main() -> int:
     parser.add_argument("--offscreen", action="store_true", help="run without a window")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    cfg = load_config(args.config).server
+    config = load_config(args.config)
+    cfg = config.server
 
     if version := server_version(cfg):
         log.info("CARLA %s is already running", version)
@@ -43,6 +46,8 @@ def main() -> int:
         return 1
     command = [
         cfg.executable,
+        # Open our town directly; the default town needs far more memory.
+        f"/Game/Carla/Maps/{config.world.town}",
         f"-quality-level={cfg.quality}",
         f"-carla-rpc-port={cfg.port}",
         "-windowed",
