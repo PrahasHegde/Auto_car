@@ -1,0 +1,444 @@
+# Developer guide
+
+This guide explains what the project does, how the parts fit together, and the
+ideas behind each part. You do not need to have used CARLA before. Basic Python and
+school-level trigonometry are enough.
+
+## Status
+
+This guide grows with the project. Right now it covers the **design and concepts**.
+File walkthroughs, commands and measured results are added as each phase is built.
+
+| Phase | Topic | Status |
+|---|---|---|
+| 0 | Setup | Not started |
+| 1 | Dataset | Not started |
+| 2 | Lanes | Not started |
+| 3 | Objects | Not started |
+| 4 | Control | Not started |
+| 5 | Integration | Not started |
+| 6 | Evaluation | Not started |
+
+Numbers in worked examples below are calculations for teaching. They are not results.
+
+## 1. The project in one page
+
+A simulated car drives a route through a town. Every 0.05 seconds of simulated time
+it repeats one loop:
+
+1. **Sense:** take a picture with the front camera.
+2. **Perceive:** find the lane, vehicles, pedestrians and traffic lights.
+3. **Estimate:** work out how far away those things are.
+4. **Decide:** cruise, follow, stop, or brake hard.
+5. **Act:** set the steering, throttle and brake.
+
+```mermaid
+flowchart LR
+    A[Camera image] --> B[Lane model]
+    A --> C[Object detector]
+    B --> D[Lane centre in metres]
+    C --> E[Object distances]
+    R[Route, position, speed] --> F
+    D --> F[Decision]
+    E --> F
+    F --> G[Steer, throttle, brake]
+    G --> H[Car moves]
+    H --> A
+```
+
+This is called a **modular** stack, because each step is a separate part. The
+alternative is an **end-to-end** network that turns an image directly into
+steering. A modular stack is easier to debug: when the car misses a red light, you
+can check whether the detector missed it, the distance was wrong, or the decision
+was wrong.
+
+### What the car may know
+
+| Information | While driving | For labels and scoring |
+|---|---|---|
+| RGB camera image | Yes | Yes |
+| Own position and speed | Yes | Yes |
+| Planned route | Yes | Yes |
+| True positions of other cars and people | **No** | Yes |
+| True traffic-light state | **No** | Yes |
+| True lane position | **No** | Yes |
+
+The simulator knows everything perfectly, which is called **ground truth**. A car
+that drove with ground truth would look impressive but prove nothing about
+perception. The driving code will therefore receive only the allowed data, and a
+test will check that it cannot reach the simulator directly.
+
+Real cars get their position from GPS, motion sensors and maps. We take it from the
+simulator without error, which makes navigation easier than in reality.
+
+## 2. CARLA basics
+
+CARLA is an open-source driving simulator built on Unreal Engine 4. It runs as a
+**server** that simulates and draws the world. Our Python program is a **client**
+that connects over the network, by default on port 2000.
+
+| Term | Meaning |
+|---|---|
+| World | The loaded town and everything in it |
+| Actor | Anything spawned: a car, a person, a camera |
+| Blueprint | The template used to spawn an actor |
+| Ego vehicle | The car we control |
+| NPC | Other cars and pedestrians |
+| Traffic Manager | The CARLA component that drives NPC cars |
+| Waypoint | A point on a lane, with position and direction |
+| Tick | One simulation step |
+
+### Synchronous mode
+
+By default the simulator runs freely and does not wait for our code. If our code is
+slow, the car keeps moving while we are still processing an old image.
+
+In **synchronous mode** the server advances only when we call `world.tick()`. With a
+fixed step of 0.05 s, that gives 20 steps per simulated second (20 Hz). Every image
+matches a known moment, and labels line up with images.
+
+There is a cost to remember. Because the simulator waits, slow processing never
+causes a late reaction. Good driving in this mode does not prove that the system is
+fast enough for real time, so FPS is measured separately.
+
+### Cleaning up
+
+Actors stay in the server after a Python script ends. If a script crashes in
+synchronous mode, the server also keeps waiting for a tick that never comes and
+looks frozen. All scripts must therefore remove their actors and restore the
+original settings, even after an error.
+
+### Coordinates
+
+CARLA uses metres, with x forward, y right and z up. Camera images use x right,
+y down and z forward. To move a point from the car's axes to the camera's axes:
+
+```text
+camera_x = y        camera_y = -z        camera_z = x
+```
+
+Mixing up these two systems is one of the most common bugs in this kind of project.
+
+## 3. Camera geometry
+
+### From the world to the image
+
+The **pinhole camera model** describes where a 3D point appears in an image:
+
+```text
+u = fx * X / Z + cx
+v = fy * Y / Z + cy
+```
+
+`X`, `Y`, `Z` are the point in camera axes, `u`, `v` are the pixel column and row,
+`(cx, cy)` is the image centre, and `fx`, `fy` are focal lengths in pixels. Dividing
+by `Z` is why distant things look small.
+
+The focal length comes from the image width and horizontal field of view (FOV):
+
+```text
+fx = width / (2 * tan(FOV / 2))
+```
+
+For a 640-pixel image with a 90 degree FOV, `fx = 640 / (2 * 1) = 320` pixels.
+
+### From the image back to metres
+
+One image does not contain depth directly. We recover it with an assumption: **the
+road is flat and objects stand on it**. For a level camera at height `h`, a road
+point at image row `v` is at distance:
+
+```text
+Z = fy * h / (v - cy)
+```
+
+For example, take a camera 1.6 m high with `fy = 320`. If the bottom of a car's box
+is 25.6 pixels below the image centre, the car is `320 * 1.6 / 25.6 = 20 m` away.
+
+The error grows quickly with distance. With the same camera, a mistake of one pixel
+changes the result by about 0.8 m at 20 m, but by about 3.4 m at 40 m. Slopes and
+the car's nose dipping under braking add more error.
+
+Applying this idea to the whole road gives **inverse perspective mapping**, or a
+bird's-eye view. In that view, lane lines that seemed to meet at the horizon become
+roughly parallel, and we can measure in metres.
+
+## 4. The dataset
+
+A neural network learns from examples. Each example is an image plus the correct
+answer, called a **label**. Drawing labels by hand takes a long time, but in CARLA
+we can generate them automatically.
+
+### Object labels
+
+Alongside the RGB camera we place an **instance segmentation** camera at the same
+position. It gives each pixel an object class and an object identity. The smallest
+rectangle around one object's pixels is its box.
+
+This also handles **occlusion**, where one object hides another. A pedestrian behind
+a wall has no visible pixels and gets no label. Labelling hidden objects would teach
+the model to imagine things. The extra camera is used only to make labels, never for
+driving.
+
+Each object becomes one line in YOLO format, with positions as fractions of the
+image size:
+
+```text
+class x_center y_center width height
+```
+
+The five classes are vehicle, pedestrian, and red, yellow and green light. Each light
+state is its own class, so the detector gives the state directly. We label only
+lights that face the car, since the back of a light says nothing about our lane.
+
+### Lane masks
+
+A **mask** is an image that marks which pixels belong to something. Our mask marks
+the lane the car is in. We take the lane edges from CARLA's map, project them into
+the image, and remove pixels covered by other objects.
+
+### Splitting the data fairly
+
+| Split | Town | Purpose |
+|---|---|---|
+| Training | Town01 | The model learns from it |
+| Validation | Town01, separate recordings | We choose settings with it |
+| Test | Town02 | Final score only |
+
+Two mistakes would make results look better than they are:
+
+- **Leakage:** neighbouring video frames are nearly identical. If they were split at
+  random, the model would be tested on images it has almost seen. We split by
+  recording session instead.
+- **Tuning on the test set:** if we keep changing settings until Town02 looks good,
+  Town02 is no longer a fair test.
+
+We vary weather and time of day in training so that rain and darkness are not
+completely new to the model. This difference between training and test conditions is
+called **domain shift**.
+
+## 5. Finding the lane
+
+### Classical method: OpenCV
+
+1. Keep pixels that look like lane paint, using colour and brightness.
+2. Find edges, where brightness changes sharply.
+3. Warp the road into a bird's-eye view.
+4. Fit a curve to the left and right lines.
+5. Fill the space between them.
+
+This needs no training and is easy to understand. It relies on hand-chosen
+thresholds, so shadows, wet reflections and night can break it.
+
+### Learned method: segmentation
+
+**Semantic segmentation** predicts a class for every pixel. Here the answer is "ego
+lane" or "not ego lane". The planned model is LR-ASPP with a MobileNetV3 backbone:
+
+- The **backbone** turns the image into useful features. MobileNet is designed to
+  need little computation.
+- The **head** turns those features into a mask.
+- The backbone starts from weights trained on many ordinary images. Reusing them is
+  called **transfer learning**, and it means we need less data.
+
+### Comparing them with IoU
+
+**Intersection over Union** measures how well two regions match:
+
+```text
+IoU = overlapping area / combined area
+```
+
+If the prediction has 100 pixels, the truth has 100, and 80 overlap, the combined
+area is 120 and IoU is 0.67. A perfect match is 1. Plain accuracy would mislead us,
+because most pixels are not lane, and a model that finds no lane at all could still
+score highly.
+
+### From mask to steering target
+
+The centre of the mask is converted to metres using the flat-road geometry. The
+result is a line ahead of the car, which the steering controller follows.
+
+## 6. Finding objects
+
+**Object detection** predicts a box, a class and a confidence for each object. YOLO
+("You Only Look Once") does this in a single pass through the network, which makes it
+fast. The nano size is the smallest version and suits a 4 GB GPU. **Fine-tuning**
+means starting from a model trained on real photos and continuing with our images.
+
+| Term | Meaning |
+|---|---|
+| Confidence | How sure the model is about a detection |
+| Non-maximum suppression | Removes duplicate boxes on one object |
+| Precision | Of the detections made, how many are correct |
+| Recall | Of the real objects, how many are found |
+| AP | Precision summarised over all recall levels, for one class |
+| mAP | The average of AP over all classes |
+| mAP50 | A box counts as correct if its IoU is at least 0.5 |
+| mAP50-95 | The average over IoU limits from 0.5 to 0.95, so it is stricter |
+
+There is a trade-off. A low confidence limit finds more objects but causes false
+alarms and sudden braking. A high limit misses real objects. For pedestrians, a miss
+is usually worse than a false alarm.
+
+We report every class separately because an average can hide a serious weakness. Small
+objects are the hardest: with `fx = 320`, an object 1 m tall at 30 m is only about
+11 pixels high.
+
+### Which light applies to us
+
+Several lights may be visible at a junction. The planner has to pick the one for our
+lane from its position and size in the image. Only the camera decides its colour. The
+stopping position comes from where the planned route enters the junction.
+
+### Tracking
+
+A detector may miss an object for one frame. **Tracking** links detections across
+frames, so one miss does not make the car accelerate. It also shows how the distance
+to an object changes over time, which gives its relative speed.
+
+## 7. Deciding what to do
+
+A **finite state machine** is always in exactly one state, with clear rules for
+moving between states.
+
+| State | When | Action |
+|---|---|---|
+| CRUISE | Path is clear | Drive at the target speed |
+| FOLLOW | Slower vehicle ahead in our path | Keep a safe gap |
+| STOP | Red light ahead | Slow smoothly and wait |
+| EMERGENCY_BRAKE | Collision is close | Full brake |
+
+EMERGENCY_BRAKE has the highest priority.
+
+### Useful quantities
+
+**Stopping distance** has two parts, the distance covered while reacting and the
+distance covered while braking:
+
+```text
+distance = speed * reaction_time + speed^2 / (2 * deceleration)
+```
+
+At 30 km/h (8.33 m/s), with 0.2 s reaction time and 4 m/s^2 of braking, that is
+`1.7 + 8.7 = 10.4 m`. Braking distance grows with the square of speed, so doubling
+the speed makes it four times longer.
+
+**Time to collision** is distance divided by closing speed. A car 10 m ahead with a
+closing speed of 5 m/s gives 2 s. This is a better danger signal than distance alone.
+
+**Time gap** is the usual rule for following: stay a fixed number of seconds behind,
+so the gap grows with speed.
+
+### Avoiding flicker
+
+If the car switched state at exactly one threshold, small measurement errors would
+make it jump back and forth. **Hysteresis** uses different limits for entering and
+leaving a state. We also require several frames in a row before accepting a change,
+except for emergencies, where waiting would be dangerous.
+
+## 8. Controlling the car
+
+### Speed: PID
+
+A PID controller looks at the error, which is target speed minus actual speed:
+
+```text
+output = Kp * error + Ki * sum_of_error + Kd * change_of_error
+```
+
+- **P** reacts to the present error. Too much causes oscillation.
+- **I** removes small errors that remain over time, such as on a hill.
+- **D** reacts to how quickly the error changes and damps the response.
+
+A positive output becomes throttle and a negative one becomes brake. When the car
+waits at a red light, the I part could keep growing and cause a surge on green. This
+is called **integral windup**, and we prevent it by limiting or resetting that term.
+
+### Steering: Pure Pursuit
+
+Imagine looking at a point on the path some distance ahead and steering along the
+circular arc that reaches it:
+
+```text
+steering_angle = atan(2 * L * sin(alpha) / Ld)
+```
+
+`L` is the distance between front and rear axles, `Ld` is the distance to the target
+point, and `alpha` is the angle from the car's heading to that point. With `L = 2.9 m`,
+`Ld = 8 m` and `alpha = 10 degrees`, the steering angle is about 7.2 degrees.
+
+A short look-ahead distance follows the path closely but can wobble. A long one is
+smooth but cuts corners. The look-ahead distance usually increases with speed.
+
+### Why control is tested with perfect waypoints first
+
+If camera lanes and a new controller were tested together, a wobbling car could be
+the fault of either one. With perfect waypoints, any remaining error belongs to the
+controller. We measure:
+
+- **Cross-track error:** sideways distance from the path.
+- **Heading error:** difference between the car's direction and the path's direction.
+- **Speed error:** target speed minus actual speed.
+
+### Junctions
+
+Lane lines disappear inside junctions, so there the car follows route waypoints. On
+normal roads it steers from the camera lane. We log how often each source is used, so
+that the results show how much driving really relied on vision.
+
+## 9. Evaluation
+
+One good demo does not show that a system works. We freeze the code and run 50 routes
+on Town02 in clear weather, rain and night.
+
+Each run has a **seed**, a number that fixes the random choices such as route and
+traffic. The same seed gives the same setup, though physics and pedestrians may still
+vary slightly.
+
+| Metric | What it tells us |
+|---|---|
+| Route completion | How far the car got |
+| Collisions per km | How safe it was, adjusted for distance |
+| Red-light violations | Whether it obeyed signals |
+| FPS | Whether it could run in real time |
+
+These have to be read together. A car that never moves has no collisions, but its
+route completion is zero. Fifty runs is also a small sample: zero violations would
+mean none were observed, not that they cannot happen.
+
+## 10. Known limits of the design
+
+- One camera has no direct depth, and the flat-road assumption fails on slopes.
+- Position comes from the simulator without error.
+- Synchronous mode hides delays caused by slow processing.
+- Town01 and Town02 look alike, so the test mainly covers new road layouts.
+- Nothing here shows that the system would work on real roads.
+
+## 11. Questions to test yourself
+
+1. Why does a one-pixel error matter more at 40 m than at 20 m?
+2. Why is a random split of video frames unfair?
+3. Why report AP for each class as well as mAP?
+4. What would happen without hysteresis?
+5. Why does good driving in synchronous mode not prove real-time performance?
+6. Why is the controller first tested without the camera?
+
+If you can answer these in your own words, you can explain the core of this project
+in an interview.
+
+## 12. Glossary
+
+| Term | Meaning |
+|---|---|
+| Actuation | Steering, throttle and brake commands |
+| Backbone | The feature-extracting part of a neural network |
+| Ego | The car we control |
+| FOV | Field of view, how wide the camera sees |
+| Ground truth | The correct answer, supplied by the simulator |
+| Inference | Running a trained model |
+| IPM | Inverse perspective mapping, making a bird's-eye view |
+| Latency | Time from image to command |
+| Look-ahead | Distance to the point the car steers towards |
+| Overfitting | Memorising training data and failing on new data |
+| VRAM | Memory on the graphics card |

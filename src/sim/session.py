@@ -1,0 +1,130 @@
+"""A CARLA session that always cleans up after itself."""
+
+from __future__ import annotations
+
+import logging
+import queue
+from types import TracebackType
+
+import carla
+import numpy as np
+
+from src.sim.config import CameraConfig, SimConfig
+from src.sim.images import bgra_to_bgr
+from src.sim.sync import wait_for_frame
+
+log = logging.getLogger(__name__)
+
+
+class Camera:
+    """An RGB camera whose images are matched to simulation steps."""
+
+    def __init__(self, actor: carla.Sensor, timeout_s: float) -> None:
+        self.actor = actor
+        self._timeout_s = timeout_s
+        self._queue: queue.Queue[carla.Image] = queue.Queue()
+        actor.listen(self._queue.put)
+
+    def read(self, frame: int) -> np.ndarray:
+        image = wait_for_frame(self._queue, frame, self._timeout_s)
+        return bgra_to_bgr(image.raw_data, image.width, image.height)
+
+
+class CarlaSession:
+    """Connect, switch to synchronous mode, and undo everything on exit.
+
+    Use it in a `with` block. Exit runs after normal completion, exceptions and
+    Ctrl+C, so the server is never left waiting for a tick.
+    """
+
+    def __init__(self, config: SimConfig) -> None:
+        self.config = config
+        self.client = carla.Client(config.server.host, config.server.port)
+        self.client.set_timeout(config.server.timeout_s)
+        self._actors: list[carla.Actor] = []
+        self._original: carla.WorldSettings | None = None
+        self.world: carla.World
+
+    def __enter__(self) -> CarlaSession:
+        client_v, server_v = self.client.get_client_version(), self.client.get_server_version()
+        if client_v != server_v:
+            raise RuntimeError(f"version mismatch: client {client_v}, server {server_v}")
+        log.info("Connected to CARLA %s", server_v)
+        try:
+            self._prepare_world()
+        except BaseException:
+            self.close()  # __exit__ is not called when __enter__ fails
+            raise
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        self.close()
+
+    def _prepare_world(self) -> None:
+        cfg = self.config.world
+        self.world = self.client.get_world()
+        if self.world.get_map().name.split("/")[-1] != cfg.town:
+            log.info("Loading %s", cfg.town)
+            self.world = self.client.load_world(cfg.town)
+        self._original = self.world.get_settings()
+        settings = self.world.get_settings()
+        settings.synchronous_mode = True
+        settings.fixed_delta_seconds = cfg.fixed_delta_s
+        self.world.apply_settings(settings)
+
+    def tick(self) -> int:
+        """Advance one step and return its frame number."""
+        return self.world.tick()
+
+    def spawn_ego(self) -> carla.Vehicle:
+        cfg = self.config.ego
+        blueprint = self.world.get_blueprint_library().find(cfg.blueprint)
+        blueprint.set_attribute("role_name", "hero")
+        points = self.world.get_map().get_spawn_points()
+        if not 0 <= cfg.spawn_index < len(points):
+            raise ValueError(f"spawn_index must be 0..{len(points) - 1}, got {cfg.spawn_index}")
+        vehicle = self.world.spawn_actor(blueprint, points[cfg.spawn_index])
+        self._actors.append(vehicle)
+        log.info("Spawned %s (id %d)", vehicle.type_id, vehicle.id)
+        return vehicle
+
+    def attach_camera(self, vehicle: carla.Vehicle, cfg: CameraConfig) -> Camera:
+        blueprint = self.world.get_blueprint_library().find("sensor.camera.rgb")
+        blueprint.set_attribute("image_size_x", str(cfg.width))
+        blueprint.set_attribute("image_size_y", str(cfg.height))
+        blueprint.set_attribute("fov", str(cfg.fov_deg))
+        pose = carla.Transform(
+            carla.Location(x=cfg.x, y=cfg.y, z=cfg.z), carla.Rotation(pitch=cfg.pitch_deg)
+        )
+        actor = self.world.spawn_actor(blueprint, pose, attach_to=vehicle)
+        self._actors.append(actor)
+        return Camera(actor, self.config.server.timeout_s)
+
+    def close(self) -> None:
+        """Remove our actors and restore the settings. Safe to call twice."""
+        actors, self._actors = self._actors[::-1], []  # sensors before their car
+        for actor in actors:
+            try:
+                if isinstance(actor, carla.Sensor):
+                    actor.stop()
+                if not actor.destroy():
+                    log.error("CARLA refused to destroy actor %d", actor.id)
+            except RuntimeError:
+                log.exception("Could not destroy an actor")
+        original, self._original = self._original, None
+        if original is not None:
+            try:
+                if actors:
+                    self.world.tick()  # let the server process the removals
+            except RuntimeError:
+                log.exception("Final tick failed")
+            try:
+                self.world.apply_settings(original)
+            except RuntimeError:
+                log.exception("Could not restore the world settings")
+            log.info("Cleaned up %d actors and restored settings", len(actors))

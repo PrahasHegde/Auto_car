@@ -1,0 +1,8 @@
+# Python 3.12. PyTorch comes from its own index; install it first:
+#   uv pip install -r requirements-torch.txt
+carla==0.9.16
+numpy==2.5.5
+opencv-python==5.1.0.95
+psutil==7.2.2
+pytest==9.2.0
+PyYAML==6.0.5

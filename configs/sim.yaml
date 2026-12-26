@@ -1,0 +1,31 @@
+# Simulator settings shared by every script.
+server:
+  executable: C:\CARLA\CarlaUE4.exe
+  host: 127.0.0.1
+  port: 2000
+  timeout_s: 60.0        # loading a town is slow on this laptop
+  quality: Low
+  window_width: 640
+  window_height: 360
+
+world:
+  town: Town01           # Town01 = train/tune, Town02 = test only
+  fixed_delta_s: 0.05    # 20 Hz
+  seed: 42
+
+ego:
+  blueprint: vehicle.tesla.model3
+  spawn_index: 0
+
+camera:
+  width: 640
+  height: 360
+  fov_deg: 90.0
+  # Position relative to the car's centre, in metres and degrees.
+  x: 1.5
+  y: 0.0
+  z: 1.6
+  pitch_deg: 0.0
+
+output:
+  root: C:\carla_av\runs

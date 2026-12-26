@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Large or generated files (these belong in C:\carla_av)
+data/
+datasets/
+runs/
+outputs/
+weights/
+downloads/
+*.pt
+*.pth
+*.onnx
+*.engine
+*.zip
+*.mp4
+*.avi
+
+# CARLA itself
+CARLA/
+CarlaUE4/
+
+# Local and secret files
+.env
+.claude/settings.local.json
+.vscode/
+*.log

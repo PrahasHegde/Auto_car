@@ -1,0 +1,183 @@
+# Project plan: camera-based self-driving in CARLA
+
+Status: **waiting for approval**. No code has been written yet.
+
+## 1. Goal
+
+The car follows a route, keeps its lane, stops at red lights, and brakes for
+vehicles and pedestrians. It perceives the world through one RGB camera.
+It is trained on Town01 and tested on Town02.
+
+## 2. Environment check (2026-12-26)
+
+| Item | Found | Verdict |
+|---|---|---|
+| GPU | RTX 3050 Ti Laptop, **4 GB VRAM**, 862 MiB already in use | Tight. The CARLA docs recommend 8 GB or more |
+| Driver | 566.07, CUDA 12.7 | OK. Use the PyTorch `cu126` build |
+| CPU | Ryzen 7 6800H | OK |
+| RAM | 15.2 GB usable, **2.6 GB free** during the check | Close Unreal Editor and Chrome before running CARLA |
+| Disk C: | **45.4 GB free** | Enough, but it needs managing (see below) |
+| CARLA | **`C:\CARLA` does not exist**, no copy in the user folder | Must be downloaded |
+| Python | 3.11 is the default; 3.12.15 is installed through `uv` | OK. Build the environment from 3.12.15 |
+| `carla` package | 0.9.16 has a Windows wheel for Python 3.12 on PyPI | OK |
+| Git, GitHub CLI, FFmpeg, uv | Installed | OK |
+| Project folder | Inside **OneDrive**, which is running | Keep large files elsewhere |
+| Ports 2000-2002 and 8000 | Free | OK |
+
+CARLA disk use, read from the index of the official zip: 7.8 GB download, 19.4 GB
+unpacked. Both exist at once during unpacking, which leaves about 20 GB free, or
+about 27 GB once the zip is deleted. Town01 and Town02 are in the standard
+package, so the Additional Maps download is not needed.
+
+## 3. Decisions to approve
+
+Approving the plan accepts all four recommendations.
+
+| # | Decision | Recommendation | Why |
+|---|---|---|---|
+| D1 | CARLA is missing | Download the official 0.9.16 zip, unpack to `C:\CARLA`, delete the zip | Everything depends on it |
+| D2 | Where large files go | Code stays here. The virtual environment, datasets, weights and run logs go in `C:\carla_av\` | OneDrive would upload gigabytes and can lock files during training |
+| D3 | Object detector | Ultralytics YOLO11n, with this repository released under **AGPL-3.0** | Best tooling. AGPL is fine for a public resume project, but restrictive in closed-source products. The alternative is YOLOX-Nano (Apache-2.0), which takes more work |
+| D4 | Where to stop at a red light | The light's **state** comes only from the camera. The **stop position** comes from where the route enters the junction | Your rules allow route waypoints for navigation. The README will state this clearly |
+
+## 4. Architecture
+
+```mermaid
+flowchart LR
+    CAM[RGB camera 640x360] --> LANE[Lane model]
+    CAM --> OBJ[Object detector]
+    LANE --> GEO[Lane centre in metres]
+    OBJ --> DIST[Distance estimate and tracking]
+    NAV[Route, ego pose, speed] --> PLAN
+    GEO --> PLAN[State machine and target path]
+    DIST --> PLAN
+    PLAN --> CTRL[Pure Pursuit and PID]
+    CTRL --> CAR[Steer, throttle, brake]
+    GT[CARLA ground truth] -.-> LABEL[Training labels]
+    GT -.-> EVAL[Evaluation only]
+```
+
+**How the honesty rule is enforced in code.** The driving agent receives only an
+`Observation` object holding the RGB image, speed, ego pose and route. It never
+gets the CARLA `world` object. A test fails if `perception`, `planning` or
+`control` imports `carla`. Ground truth is read only by the dataset recorder and
+the evaluator.
+
+**Steering source.** Between junctions the car steers from the camera lane. Inside
+junctions it steers from route waypoints. If the camera loses the lane elsewhere,
+the car briefly holds the last estimate and slows down; it does not silently
+switch to the route. The time spent in each mode is logged and reported.
+
+```text
+src/sim/          connection, synchronous mode, sensors, spawning, cleanup, recorder
+src/perception/   lane baseline, lane model, detector, distance, tracking
+src/planning/     route following, traffic-light selection, state machine
+src/control/      PID, Pure Pursuit
+src/evaluation/   metrics, violations, run logging, plots
+configs/          YAML settings
+scripts/          commands you run
+tests/            pytest, no simulator needed
+```
+
+## 5. Phases
+
+Each phase ends with passing tests, commands you can run, a simple explanation, an
+updated `developer_guide.md`, a commit, and then a stop until you say "next phase".
+
+### Phase 0: Setup
+- Install CARLA and the Python environment; initialise Git with a strict `.gitignore`.
+- Connect, spawn a car, save camera frames, and remove all actors on exit,
+  including after Ctrl+C or an error.
+- Measure CARLA's actual VRAM, RAM and frame rate on this laptop.
+- **Done when:** frames are saved, a second run finds no leftover actors, and the
+  resource use is recorded.
+
+### Phase 1: Dataset
+- Synchronous recording at 20 Hz of simulated time, saving only every Nth frame,
+  because neighbouring frames are almost identical.
+- Five classes: `vehicle`, `pedestrian`, `light_red`, `light_yellow`, `light_green`.
+- Boxes come from the instance-segmentation camera, so they fit only what is
+  visible. Objects that are too small or mostly hidden are removed.
+- Only traffic lights facing the car are labelled.
+- Ego-lane masks come from projecting map lane edges into the image and removing
+  occluded pixels.
+- Starting target: about 6,000 Town01 frames and 1,500 Town02 frames.
+- Town01 is split into training and validation by **recording session**, not by
+  random frame, so near-duplicates cannot leak.
+- **Done when:** you have reviewed label samples from every weather type and class
+  counts are reported.
+
+### Phase 2: Lanes
+- Baseline: OpenCV colour and edge filtering, perspective warp, curve fitting.
+- Model: torchvision LR-ASPP with a MobileNetV3 backbone.
+- Both predict the same ego-lane mask and are scored on the same Town02 frames.
+- **Done when:** IoU and FPS are reported for both, split by weather.
+
+### Phase 3: Objects
+- Fine-tune YOLO11n with CARLA closed. Provide a Colab notebook.
+- **Done when:** mAP per class is reported on Town02, including weak classes.
+
+### Phase 4: Control
+- PID speed control and Pure Pursuit steering, using ground-truth waypoints on Town01.
+- **Done when:** plots show cross-track error, heading error and speed error.
+
+### Phase 5: Integration
+- Distance from camera geometry, simple tracking, the state machine (CRUISE,
+  FOLLOW, STOP, EMERGENCY_BRAKE), and a live debug overlay.
+- Distance error is measured against ground truth, grouped by range.
+- All tuning happens on Town01.
+- **Done when:** the car completes Town01 routes and each state has been seen working.
+
+### Phase 6: Evaluation
+- Freeze the code and settings, then do 50 seeded runs on Town02: 17 clear,
+  17 rain, 16 night.
+- Log route completion, collisions per km, red-light violations and FPS to CSV.
+- Failed and timed-out runs are included, never dropped.
+- Write the README and the demo-video script.
+- **Done when:** one command regenerates every table and plot from the CSV.
+
+## 6. How the metrics are defined
+
+| Metric | Definition |
+|---|---|
+| Lane IoU | Overlap divided by union of predicted and true ego-lane pixels |
+| mAP50, mAP50-95 | Standard detection average precision, reported per class |
+| Route completion | Distance travelled along the route divided by route length |
+| Collisions per km | Total collisions divided by total km over all runs. Continuous contact counts once |
+| Red-light violation | The front of the car crosses the stop line while its light is red |
+| FPS | Measured processing speed on this laptop, with and without CARLA running |
+
+**FPS and real time.** In synchronous mode the simulator waits for our code. The
+car can therefore drive correctly even if processing is slower than 20 FPS. We
+will report FPS separately and never claim real-time driving unless it is measured.
+
+## 7. Main risks
+
+| Risk | Response |
+|---|---|
+| 4 GB VRAM is too small for CARLA plus two models | Measure in Phase 0. Then use half precision, run a model on the CPU, or reduce model input size |
+| 16 GB RAM runs out | Few NPCs, close other programs, never train while CARLA runs |
+| Traffic lights are only a few pixels wide at distance | Measure detection by distance; raise the camera resolution only if the data supports it |
+| The light leaves the camera view at the stop line | Check in Phase 1; adjust camera position or stop earlier |
+| Lane lines leave the view on sharp bends | Test bends separately and report the failures |
+| Night and rain perform worse | Record them in Town01 and report each condition separately |
+| Town02 influences tuning | It is used only for final scores in Phases 2, 3 and 6 |
+
+Town01 and Town02 share vehicle models and textures. Success on Town02 shows the
+stack handles a new road layout. It does not show that it would work on real roads.
+
+## 8. Licenses
+
+| Component | License | Note |
+|---|---|---|
+| CARLA code | MIT | |
+| CARLA assets | CC-BY | Credit CARLA in the README and video |
+| Unreal Engine 4 (inside CARLA) | Epic's own terms | Not redistributed |
+| Ultralytics and YOLO11n weights | AGPL-3.0 | See decision D3 |
+| PyTorch, torchvision | BSD-style | Pretrained weights may carry terms from their training data |
+| OpenCV | Apache-2.0 | |
+| NumPy, pandas | BSD-3-Clause, with other permissive parts in NumPy | |
+| PyYAML, pytest | MIT | |
+| Matplotlib | PSF-style | |
+
+Any later addition will be listed here before it is used.

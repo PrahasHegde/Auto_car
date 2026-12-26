@@ -1,0 +1,47 @@
+# Project rules
+
+Camera-based self-driving stack in CARLA, built as a resume project. Act as a
+senior autonomous-driving engineer and mentor. See `PLAN.md` for phases, open
+decisions and metric definitions.
+
+**Current phase: planning. Wait for the user to approve `PLAN.md` before coding.**
+
+## Environment
+- Windows 11, Ryzen 7 6800H, 16 GB RAM, RTX 3050 Ti Laptop with 4 GB VRAM.
+- Packaged CARLA 0.9.16 in `C:\CARLA`, run with `-quality-level=Low`.
+  It was not installed as of 2026-12-26.
+- Python 3.12 virtual environment (3.12.15 is available through `uv`; the system
+  default is 3.11). `carla==0.9.16`, PyTorch `cu126` build, OpenCV.
+- Never build CARLA or Unreal from source.
+- The repository is inside OneDrive. Proposed location for the environment,
+  datasets, weights and runs: `C:\carla_av\` (decision D2).
+
+## Honest results
+- When driving, lanes, objects and traffic-light states come only from the RGB camera.
+- CARLA ground truth is only for training labels and evaluation.
+- Route waypoints, ego pose and speed are allowed for navigation. Use route
+  waypoints through junctions, where lane lines disappear.
+- `src/perception`, `src/planning` and `src/control` must not import `carla`.
+- Train and tune on Town01. Test on Town02. Never mix them.
+- Never invent metrics. Report only what the code measured, including failures.
+
+## Engineering
+- Structure: `src/{sim,perception,planning,control,evaluation}`, `configs/`,
+  `scripts/`, `tests/`.
+- YAML configs, type hints, logging, pytest for all non-simulator logic.
+- Start with a 640x360 camera, 20 Hz simulation and few NPCs.
+- Always destroy spawned actors and restore the world settings on exit, including
+  on errors and Ctrl+C.
+- Never train while CARLA is running.
+- Commit after each working step. Keep datasets, weights and CARLA out of Git.
+- State the license of each model or library added, and record it in `PLAN.md`.
+
+## Way of working
+- One phase at a time.
+- At the end of a phase: run the tests, give the exact commands for the user to
+  check it, explain the key ideas simply, update `developer_guide.md`, then STOP
+  until the user says "next phase".
+- If something fails, find the root cause. Do not fake or skip it.
+- `developer_guide.md` must explain the project and its concepts in detail to
+  someone reading only that file. Keep its status table accurate, and never
+  describe planned work as finished.
