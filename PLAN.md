@@ -1,6 +1,6 @@
 # Project plan: camera-based self-driving in CARLA
 
-Status: **waiting for approval**. No code has been written yet.
+Status: plan and decisions D1-D4 approved. **Phase 0 is complete.** Phase 1 has not started.
 
 ## 1. Goal
 
@@ -29,9 +29,23 @@ unpacked. Both exist at once during unpacking, which leaves about 20 GB free, or
 about 27 GB once the zip is deleted. Town01 and Town02 are in the standard
 package, so the Additional Maps download is not needed.
 
-## 3. Decisions to approve
+### Update after Phase 0 (2026-12-27)
 
-Approving the plan accepts all four recommendations.
+CARLA is installed in `C:\CARLA` and the Python environment is in `C:\carla_av\venv`.
+Getting CARLA to run on this laptop needed three settings, which `start_carla.py`
+applies from `configs/sim.yaml`:
+
+| Setting | Why |
+|---|---|
+| Open the wanted town directly | CARLA otherwise starts in Town10HD, which used 7.5 GB of memory and 3.9 GB of VRAM |
+| Texture pool of 1,000 MB | CARLA's default of 4,000 MB is as large as this GPU's whole memory |
+| DirectX 12 | DirectX 11 lost the GPU as soon as a camera was attached |
+
+Measured with one 640x360 RGB camera on Town01, Low quality, no NPCs: 2.4 GB of VRAM
+in use by all programs, 2.1 GB of RAM used by CARLA, about 121 simulation steps per
+second over 5,000 steps. About 1.7 GB of VRAM is left for both models.
+
+## 3. Decisions (approved)
 
 | # | Decision | Recommendation | Why |
 |---|---|---|---|

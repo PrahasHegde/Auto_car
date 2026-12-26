@@ -6,12 +6,13 @@ school-level trigonometry are enough.
 
 ## Status
 
-This guide grows with the project. Right now it covers the **design and concepts**.
-File walkthroughs, commands and measured results are added as each phase is built.
+This guide grows with the project. Sections 1 to 10 cover the **design and concepts**.
+Section 11 walks through the code that exists so far. More commands and measured
+results are added as each phase is built.
 
 | Phase | Topic | Status |
 |---|---|---|
-| 0 | Setup | Not started |
+| 0 | Setup | Done |
 | 1 | Dataset | Not started |
 | 2 | Lanes | Not started |
 | 3 | Objects | Not started |
@@ -415,7 +416,90 @@ mean none were observed, not that they cannot happen.
 - Town01 and Town02 look alike, so the test mainly covers new road layouts.
 - Nothing here shows that the system would work on real roads.
 
-## 11. Questions to test yourself
+## 11. What is built so far
+
+### Phase 0: Setup
+
+**Purpose:** start the simulator reliably, put a car in it, get camera images, and
+always leave the simulator clean.
+
+| File | Job |
+|---|---|
+| `configs/sim.yaml` | All settings: town, step size, camera, graphics |
+| `src/sim/config.py` | Loads the settings and rejects misspelled or invalid ones |
+| `src/sim/session.py` | Connects, spawns, steps the world, cleans up |
+| `src/sim/sync.py` | Matches each image to its simulation step |
+| `src/sim/images.py` | Converts CARLA's raw bytes to an OpenCV image |
+| `src/sim/engine_ini.py` | Edits CARLA's engine settings file |
+| `scripts/check_env.py` | Checks Python, GPU, memory and CARLA |
+| `scripts/start_carla.py` | Starts CARLA and waits until it is ready |
+| `scripts/capture_frames.py` | Drives forward, saves images, measures speed |
+| `scripts/check_leftovers.py` | Shows anything left on the server |
+
+Run these from the project folder:
+
+```powershell
+$py = "C:\carla_av\venv\Scripts\python.exe"
+& $py scripts\check_env.py
+& $py scripts\start_carla.py
+& $py scripts\capture_frames.py
+& $py scripts\check_leftovers.py
+& $py -m pytest
+```
+
+Images and a `stats.json` file go to `C:\carla_av\runs\phase0_<date>_<time>`. Close the
+CARLA window when you are finished.
+
+**How one step works.** `session.tick()` advances the world by 0.05 s and returns a frame
+number. The camera sends its image from another thread, so the image may arrive a moment
+later. `wait_for_frame` waits for the image with exactly that number. Without this check,
+the car could react to an old image, and labels in Phase 1 could describe the wrong moment.
+
+**How cleanup works.** `CarlaSession` is used in a `with` block. Python runs its exit code
+after a normal finish, an error, or Ctrl+C. It removes the camera, then the car, and turns
+synchronous mode off. If a script is killed outright, no exit code can run, so the next
+session repairs the server before it starts.
+
+**How the honesty rule is checked.** `tests/test_no_simulator_access.py` reads the
+driving packages' source code and fails if any of them imports CARLA or our simulator code.
+
+#### Measured on this laptop
+
+One 640x360 RGB camera, Town01, Low quality, no NPCs, 5,000 steps:
+
+| Quantity | Result |
+|---|---|
+| Simulation steps per second | 120.9 |
+| GPU memory in use, all programs | 2,356 of 4,096 MiB |
+| CARLA system memory | 2,126 MiB |
+
+This is the simulator and camera alone. It is not the speed of the driving system, which
+will be lower once the models are running.
+
+#### Debugging story: why CARLA would not run at first
+
+This is a good example of finding a root cause instead of guessing.
+
+1. **Symptom:** CARLA used up all the memory, even with other programs closed.
+2. **Measurement:** recording CARLA's own memory showed it was the cause.
+3. **Cause:** CARLA was opening Town10HD, its heaviest town. It ignored the town name given
+   on the command line. Its texture limit was also as large as the whole GPU memory.
+4. **Fix:** set the start town and a smaller limit in CARLA's user settings file.
+   Its memory fell from 7.5 GB to 3.6 GB before any camera was added.
+5. **A second problem:** DirectX 11, tried along the way, lost the GPU as soon as a camera
+   was attached. The same test passed with DirectX 12.
+
+The lesson is to change one thing at a time and measure. DirectX 12 looked guilty at first
+only because it had been tested on the heavy town.
+
+#### Something to remember for Phase 1
+
+A car is visible in the test images even though no traffic was spawned, so it appears to
+be part of the town itself. Labels based only on CARLA's list of vehicles would miss it,
+which would teach the detector to ignore a visible car. Labels made from the segmentation
+image should include it. We will check this in Phase 1.
+
+## 12. Questions to test yourself
 
 1. Why does a one-pixel error matter more at 40 m than at 20 m?
 2. Why is a random split of video frames unfair?
@@ -427,7 +511,7 @@ mean none were observed, not that they cannot happen.
 If you can answer these in your own words, you can explain the core of this project
 in an interview.
 
-## 12. Glossary
+## 13. Glossary
 
 | Term | Meaning |
 |---|---|

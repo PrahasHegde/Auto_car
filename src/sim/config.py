@@ -17,9 +17,16 @@ class ServerConfig:
     host: str
     port: int
     timeout_s: float
+    sensor_timeout_s: float
     quality: str
+    graphics_api: str
+    texture_pool_mb: int
     window_width: int
     window_height: int
+
+    def __post_init__(self) -> None:
+        if self.graphics_api not in ("dx11", "dx12"):
+            raise ValueError(f"graphics_api must be dx11 or dx12, got {self.graphics_api}")
 
 
 @dataclass(frozen=True)

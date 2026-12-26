@@ -4,17 +4,22 @@ Camera-based self-driving stack in CARLA, built as a resume project. Act as a
 senior autonomous-driving engineer and mentor. See `PLAN.md` for phases, open
 decisions and metric definitions.
 
-**Current phase: planning. Wait for the user to approve `PLAN.md` before coding.**
+**Current state: plan and decisions D1-D4 approved. Phase 0 is complete. Wait for the user
+to say "next phase" before starting Phase 1.**
 
 ## Environment
 - Windows 11, Ryzen 7 6800H, 16 GB RAM, RTX 3050 Ti Laptop with 4 GB VRAM.
 - Packaged CARLA 0.9.16 in `C:\CARLA`, run with `-quality-level=Low`.
-  It was not installed as of 2026-12-26.
-- Python 3.12 virtual environment (3.12.15 is available through `uv`; the system
-  default is 3.11). `carla==0.9.16`, PyTorch `cu126` build, OpenCV.
+- Always start CARLA with `scripts/start_carla.py`. It opens the right town and limits
+  texture memory through CARLA's user `Engine.ini`. A plain start loads Town10HD and can
+  use up all memory. CARLA ignores a map name on the command line.
+- Use DirectX 12. DirectX 11 crashes when a camera is attached.
+- To change town, restart CARLA with `--town` and set `world.town` to match.
+- Python 3.12 virtual environment: `C:\carla_av\venv\Scripts\python.exe`
+  (the system default is 3.11). `carla==0.9.16`, PyTorch `cu126` build, OpenCV.
 - Never build CARLA or Unreal from source.
-- The repository is inside OneDrive. Proposed location for the environment,
-  datasets, weights and runs: `C:\carla_av\` (decision D2).
+- The repository is inside OneDrive. The environment, datasets, weights and runs go in
+  `C:\carla_av\`.
 
 ## Honest results
 - When driving, lanes, objects and traffic-light states come only from the RGB camera.

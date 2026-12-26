@@ -57,9 +57,6 @@ def main() -> int:
 
     with CarlaSession(cfg) as session:
         out_dir.mkdir(parents=True)  # only once connected, so failures leave no empty folder
-        leftovers = [a for a in session.world.get_actors()
-                     if a.type_id.startswith(("vehicle.", "walker.", "sensor."))]
-        log.info("Vehicles, walkers and sensors before spawning: %d", len(leftovers))
         ego = session.spawn_ego()
         camera = session.attach_camera(ego, cfg.camera)
         for _ in range(20):  # let the car settle on its wheels

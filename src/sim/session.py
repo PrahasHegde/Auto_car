@@ -15,6 +15,20 @@ from src.sim.sync import wait_for_frame
 
 log = logging.getLogger(__name__)
 
+OUR_ACTOR_TYPES = ("vehicle.", "walker.", "controller.", "sensor.")
+
+
+def find_spawned_actors(world: carla.World) -> list[carla.Actor]:
+    """Vehicles, walkers and sensors on the server.
+
+    The actor list is only refreshed by a simulation step, so this takes one.
+    """
+    if world.get_settings().synchronous_mode:
+        world.tick()
+    else:
+        world.wait_for_tick(10.0)
+    return [a for a in world.get_actors() if a.type_id.startswith(OUR_ACTOR_TYPES)]
+
 
 class Camera:
     """An RGB camera whose images are matched to simulation steps."""
@@ -72,10 +86,25 @@ class CarlaSession:
             log.info("Loading %s", cfg.town)
             self.world = self.client.load_world(cfg.town)
         self._original = self.world.get_settings()
+        if self._original.synchronous_mode:
+            # A killed script left this behind. Restoring it would freeze the server.
+            log.warning("Server was left in synchronous mode; it will be reset on exit")
+            self._original.synchronous_mode = False
+            self._original.fixed_delta_seconds = None
         settings = self.world.get_settings()
         settings.synchronous_mode = True
         settings.fixed_delta_seconds = cfg.fixed_delta_s
         self.world.apply_settings(settings)
+        self._remove_leftovers()
+
+    def _remove_leftovers(self) -> None:
+        """Remove actors from a script that was killed. This project owns the server."""
+        leftovers = find_spawned_actors(self.world)
+        for actor in sorted(leftovers, key=lambda a: not a.type_id.startswith("sensor.")):
+            actor.destroy()
+        if leftovers:
+            self.world.tick()
+            log.warning("Removed %d actors left by an earlier script", len(leftovers))
 
     def tick(self) -> int:
         """Advance one step and return its frame number."""
@@ -103,7 +132,7 @@ class CarlaSession:
         )
         actor = self.world.spawn_actor(blueprint, pose, attach_to=vehicle)
         self._actors.append(actor)
-        return Camera(actor, self.config.server.timeout_s)
+        return Camera(actor, self.config.server.sensor_timeout_s)
 
     def close(self) -> None:
         """Remove our actors and restore the settings. Safe to call twice."""

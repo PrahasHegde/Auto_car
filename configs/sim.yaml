@@ -4,7 +4,10 @@ server:
   host: 127.0.0.1
   port: 2000
   timeout_s: 60.0        # loading a town is slow on this laptop
+  sensor_timeout_s: 20.0 # longest wait for one camera image
   quality: Low
+  graphics_api: dx12     # dx11 loses the GPU when a camera is attached
+  texture_pool_mb: 1000  # CARLA defaults to 4000, all of this GPU's VRAM
   window_width: 640
   window_height: 360
 
