@@ -1,0 +1,53 @@
+# Phase 1 dataset. Each session is one weather type with its own seed, so whole
+# recordings, not single frames, are assigned to train, val or test.
+root: C:\carla_av\data\v1
+
+splits:
+  train: {town: Town01, sessions_per_weather: 2, frames_per_session: 300, first_seed: 1000}
+  val:   {town: Town01, sessions_per_weather: 1, frames_per_session: 150, first_seed: 2000}
+  test:  {town: Town02, sessions_per_weather: 1, frames_per_session: 190, first_seed: 3000}
+
+traffic:
+  vehicles: 25
+  walkers: 60
+  two_wheeler_share: 0.25
+  crossing_share: 0.3        # walkers allowed to cross the road anywhere
+  max_ego_lane_offset_m: 0.4 # drive slightly off-centre for more varied views
+  # Shorter greens and longer yellows than CARLA's default, so all three colours appear.
+  green_s: 8.0
+  yellow_s: 5.0
+  red_s: 3.0
+
+sampling:
+  warmup_ticks: 60
+  every_ticks: 10            # consider a frame every 0.5 s
+  min_move_m: 1.0            # skip near-duplicates while the car stands still
+  max_still_s: 5.0           # but keep one now and then
+  light_settle_ticks: 3      # skip frames right after a light changes
+  max_ticks_per_frame: 80    # give up on a session that makes no progress
+
+labels:
+  min_height_px: 10
+  min_width_px: 4
+  min_light_height_px: 7
+  min_light_width_px: 3
+  min_pixels: 15
+  min_visible_ratio: 0.15
+  max_light_angle_deg: 50.0
+
+lane:
+  start_m: 1.0
+  length_m: 45.0
+  step_m: 1.0
+  min_pixels: 1500           # smaller masks are marked as not usable
+
+# Small random changes are added per session.
+weathers:
+  clear_day:    {cloudiness: 5,  precipitation: 0,  deposits: 0,  fog: 0,  sun_altitude: 60}
+  clear_sunset: {cloudiness: 15, precipitation: 0,  deposits: 0,  fog: 0,  sun_altitude: 8}
+  cloudy_day:   {cloudiness: 90, precipitation: 0,  deposits: 0,  fog: 5,  sun_altitude: 45}
+  wet_day:      {cloudiness: 40, precipitation: 0,  deposits: 60, fog: 0,  sun_altitude: 45}
+  rain_day:     {cloudiness: 90, precipitation: 70, deposits: 70, fog: 10, sun_altitude: 45}
+  rain_sunset:  {cloudiness: 80, precipitation: 60, deposits: 60, fog: 10, sun_altitude: 8}
+  clear_night:  {cloudiness: 5,  precipitation: 0,  deposits: 0,  fog: 0,  sun_altitude: -50}
+  rain_night:   {cloudiness: 90, precipitation: 70, deposits: 70, fog: 10, sun_altitude: -50}

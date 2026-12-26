@@ -122,8 +122,23 @@ class CarlaSession:
         log.info("Spawned %s (id %d)", vehicle.type_id, vehicle.id)
         return vehicle
 
-    def attach_camera(self, vehicle: carla.Vehicle, cfg: CameraConfig) -> Camera:
-        blueprint = self.world.get_blueprint_library().find("sensor.camera.rgb")
+    def try_spawn(
+        self,
+        blueprint: carla.ActorBlueprint,
+        pose: carla.Transform,
+        attach_to: carla.Actor | None = None,
+    ) -> carla.Actor | None:
+        """Spawn an actor that will be cleaned up, or return None if it is blocked."""
+        actor = self.world.try_spawn_actor(blueprint, pose, attach_to=attach_to)
+        if actor is not None:
+            self._actors.append(actor)
+        return actor
+
+    def attach_camera(
+        self, vehicle: carla.Vehicle, cfg: CameraConfig, kind: str = "rgb"
+    ) -> Camera:
+        """Attach a camera. `kind` is a CARLA camera name such as 'rgb'."""
+        blueprint = self.world.get_blueprint_library().find(f"sensor.camera.{kind}")
         blueprint.set_attribute("image_size_x", str(cfg.width))
         blueprint.set_attribute("image_size_y", str(cfg.height))
         blueprint.set_attribute("fov", str(cfg.fov_deg))
@@ -137,9 +152,14 @@ class CarlaSession:
     def close(self) -> None:
         """Remove our actors and restore the settings. Safe to call twice."""
         actors, self._actors = self._actors[::-1], []  # sensors before their car
+        gone = 0
         for actor in actors:
             try:
-                if isinstance(actor, carla.Sensor):
+                # CARLA itself removes walkers that were hit and cars that got stuck.
+                if self.world.get_actor(actor.id) is None:
+                    gone += 1
+                    continue
+                if isinstance(actor, (carla.Sensor, carla.WalkerAIController)):
                     actor.stop()
                 if not actor.destroy():
                     log.error("CARLA refused to destroy actor %d", actor.id)
@@ -156,4 +176,5 @@ class CarlaSession:
                 self.world.apply_settings(original)
             except RuntimeError:
                 log.exception("Could not restore the world settings")
-            log.info("Cleaned up %d actors and restored settings", len(actors))
+            log.info("Cleaned up %d actors (%d already gone) and restored settings",
+                     len(actors), gone)
