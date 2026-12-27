@@ -1,0 +1,179 @@
+{
+  "split": "val",
+  "town": "Town01",
+  "frames": 1200,
+  "image_size": 960,
+  "map50": 0.9092,
+  "map50_95": 0.6966,
+  "per_class": {
+    "vehicle": {
+      "map50": 0.88,
+      "map50_95": 0.6948
+    },
+    "pedestrian": {
+      "map50": 0.8134,
+      "map50_95": 0.5322
+    },
+    "light_red": {
+      "map50": 0.9794,
+      "map50_95": 0.7964
+    },
+    "light_yellow": {
+      "map50": 0.9277,
+      "map50_95": 0.6864
+    },
+    "light_green": {
+      "map50": 0.9454,
+      "map50_95": 0.7733
+    }
+  },
+  "at_confidence": 0.25,
+  "precision_recall": {
+    "vehicle": {
+      "objects": 918,
+      "recall": 0.8126,
+      "precision": 0.8892
+    },
+    "pedestrian": {
+      "objects": 1110,
+      "recall": 0.7198,
+      "precision": 0.8848
+    },
+    "light_red": {
+      "objects": 346,
+      "recall": 0.9595,
+      "precision": 0.9679
+    },
+    "light_yellow": {
+      "objects": 44,
+      "recall": 0.9545,
+      "precision": 0.9333
+    },
+    "light_green": {
+      "objects": 144,
+      "recall": 0.8819,
+      "precision": 0.8944
+    }
+  },
+  "recall_by_distance": {
+    "Vehicle": {
+      "0-10 m": {
+        "recall": 0.9394,
+        "objects": 99
+      },
+      "10-20 m": {
+        "recall": 0.908,
+        "objects": 163
+      },
+      "20-30 m": {
+        "recall": 0.9214,
+        "objects": 140
+      },
+      "30-45 m": {
+        "recall": 0.7857,
+        "objects": 238
+      },
+      "over 45 m": {
+        "recall": 0.5771,
+        "objects": 175
+      }
+    },
+    "Pedestrian": {
+      "0-10 m": {
+        "recall": 0.9429,
+        "objects": 70
+      },
+      "10-20 m": {
+        "recall": 0.951,
+        "objects": 245
+      },
+      "20-30 m": {
+        "recall": 0.805,
+        "objects": 282
+      },
+      "30-45 m": {
+        "recall": 0.6391,
+        "objects": 363
+      },
+      "over 45 m": {
+        "recall": 0.2733,
+        "objects": 150
+      }
+    },
+    "Traffic light": {
+      "0-10 m": {
+        "recall": 1.0,
+        "objects": 288
+      },
+      "10-20 m": {
+        "recall": 1.0,
+        "objects": 99
+      },
+      "20-30 m": {
+        "recall": 0.9659,
+        "objects": 88
+      },
+      "30-45 m": {
+        "recall": 0.5,
+        "objects": 52
+      },
+      "over 45 m": {
+        "recall": 0.4286,
+        "objects": 7
+      }
+    }
+  },
+  "recall_by_weather": {
+    "clear_day": {
+      "recall": 0.8544,
+      "objects": 467
+    },
+    "clear_night": {
+      "recall": 0.8882,
+      "objects": 170
+    },
+    "clear_sunset": {
+      "recall": 0.7713,
+      "objects": 411
+    },
+    "cloudy_day": {
+      "recall": 0.8904,
+      "objects": 219
+    },
+    "rain_day": {
+      "recall": 0.7655,
+      "objects": 371
+    },
+    "rain_night": {
+      "recall": 0.7132,
+      "objects": 272
+    },
+    "rain_sunset": {
+      "recall": 0.7009,
+      "objects": 351
+    },
+    "wet_day": {
+      "recall": 0.8638,
+      "objects": 301
+    }
+  },
+  "light_colour": {
+    "light_green -> light_green": 127,
+    "light_green -> not found": 17,
+    "light_red -> light_green": 1,
+    "light_red -> light_red": 332,
+    "light_red -> not found": 13,
+    "light_yellow -> light_yellow": 42,
+    "light_yellow -> not found": 2
+  },
+  "speed": {
+    "cuda": {
+      "fps": 55.5,
+      "p95_ms": 26.6
+    },
+    "cpu": {
+      "fps": 26.1,
+      "p95_ms": 47.6
+    }
+  }
+}

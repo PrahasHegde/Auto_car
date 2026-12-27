@@ -137,13 +137,19 @@ def main() -> int:
             seen = "not found" if match is None else light_found[match].name
             light_confusion[f"{CLASS_NAMES[classes[t]]} -> {seen}"] += 1
 
-    for image in speed_images[:20]:
-        detector.detect(image)
-    times = []
-    for image in speed_images:
-        begin = time.perf_counter()
-        detector.detect(image)
-        times.append(time.perf_counter() - begin)
+    speed = {}
+    for where, images in ((device, speed_images), ("cpu", speed_images[:60])):
+        timed = ObjectDetector(cfg["weights"], cfg["image_size"], cfg["confidence"],
+                               cfg["nms_iou"], where)
+        for image in images[:20]:
+            timed.detect(image)
+        times = []
+        for image in images:
+            begin = time.perf_counter()
+            timed.detect(image)
+            times.append(time.perf_counter() - begin)
+        speed[where] = {"fps": round(1 / float(np.mean(times)), 1),
+                        "p95_ms": round(1000 * float(np.percentile(times, 95)), 1)}
 
     def share(pair: list[int]) -> dict:
         return {"recall": round(pair[0] / pair[1], 4) if pair[1] else None, "objects": pair[1]}
@@ -163,8 +169,7 @@ def main() -> int:
         "recall_by_distance": recall_range,
         "recall_by_weather": {w: share(v) for w, v in sorted(found_by_weather.items())},
         "light_colour": dict(sorted(light_confusion.items())),
-        "speed": {"fps": round(1 / float(np.mean(times)), 1),
-                  "p95_ms": round(1000 * float(np.percentile(times, 95)), 1), "device": device},
+        "speed": speed,
     }
     out = ROOT / "docs" / "results"
     out.mkdir(parents=True, exist_ok=True)
