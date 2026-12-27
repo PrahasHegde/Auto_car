@@ -1,0 +1,27 @@
+# Phase 4: following a route with Pure Pursuit steering and PID speed control.
+route:
+  spacing_m: 1.0
+  length_m: 600.0
+
+speed:
+  cruise_mps: 8.33          # 30 km/h
+  max_lateral_mps2: 2.0     # slow down for bends so that sideways acceleration stays below this
+  acceleration_mps2: 2.0
+  deceleration_mps2: 2.0
+  preview_s: 0.6            # look slightly ahead in the speed plan, because the car reacts late
+
+steering:
+  wheelbase_m: 3.0
+  max_angle_deg: 70.0       # front wheel angle at full steering
+  lookahead_min_m: 3.0
+  lookahead_time_s: 0.6     # look-ahead distance = speed * this, within the limits
+  lookahead_max_m: 12.0
+  # Share of the steering command that this CARLA car applies at each speed in km/h.
+  speed_curve: [[0, 1.0], [20, 0.9], [60, 0.8], [120, 0.7]]
+
+pid:
+  kp: 0.6
+  ki: 0.08
+  kd: 0.0
+  integral_limit: 0.6       # largest throttle or brake the I part may add
+  brake_deadband: 0.05      # coast instead of tapping the brake

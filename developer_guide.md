@@ -16,7 +16,7 @@ results are added as each phase is built.
 | 1 | Dataset | Done |
 | 2 | Lanes | Done |
 | 3 | Objects | Done |
-| 4 | Control | Not started |
+| 4 | Control | Done |
 | 5 | Integration | Not started |
 | 6 | Evaluation | Not started |
 
@@ -833,6 +833,70 @@ Training was stopped five times by a guard that watches the memory. There were t
 
 Training resumed from epoch 16, so finished epochs were not lost. **Lesson:** measure which
 program uses the memory before changing the model.
+
+### Phase 4: Control
+
+**Purpose:** steer along a route and hold the right speed. This phase uses true route points, no
+camera and no traffic, so any error belongs to the controllers.
+
+| File | Job |
+|---|---|
+| `configs/control.yaml` | Speeds, look-ahead distance and PID gains |
+| `src/planning/route.py` | The route, the car's progress along it, the errors, and the speed plan |
+| `src/control/pure_pursuit.py` | Steering |
+| `src/control/speed.py` | PID for throttle and brake |
+| `src/sim/routes.py` | Makes a repeatable random route from a seed |
+| `scripts/run_control.py` | Drives the routes, then writes the numbers and the plot |
+
+```powershell
+& $py scripts\start_carla.py --town Town01
+& $py scripts\run_control.py          # about one minute
+```
+
+#### Results
+
+Ten random routes in Town01, 6 km in total. **All ten were completed.** These routes were not
+used for tuning:
+
+| Error | Mean | 95th percentile | Worst |
+|---|---|---|---|
+| Sideways, everywhere | 0.04 m | 0.23 m | 0.50 m |
+| Sideways, in junctions | 0.13 m | 0.37 m | 0.49 m |
+| Heading | 1.3 degrees | 8.7 degrees | 20.1 degrees |
+| Speed | 0.16 m/s | 0.58 m/s | 1.50 m/s |
+
+A lane is 4 m wide and the car about 2 m, so 0.5 m still keeps it inside its lane on a
+straight road.
+
+![Tracking errors on one route](docs/results/control.png)
+
+On straight roads the error is almost zero. It grows in turns, where the car runs slightly wide.
+Some heading error in a turn is normal: only the rear axle points along the path, and we measure
+at the middle of the car. The speed error is the difference from a target that rises gradually.
+The largest one is at the start, before the car begins to roll.
+
+#### How a route is made and followed
+
+- Start in a lane and keep stepping 1 m forward. At each junction, pick an exit using a random
+  generator with a fixed **seed**, so that the same seed always gives the same route.
+- To find the car on the route, search only near its last position. Otherwise the car could jump
+  to another part of the route where the road crosses itself.
+
+#### The speed plan
+
+In a bend, sideways acceleration is `speed^2 * curvature`. We limit it to 2 m/s^2, which gives a
+top speed for every bend. Then we go through the route **backwards** and lower the speeds before
+each bend, so that the car can brake in time. The same step makes it stop at the end.
+
+#### What tuning changed
+
+- **Running wide:** CARLA applies less of the steering command at higher speed, for example 90% at
+  20 km/h. We read this curve from the car and ask for more steering to make up for it. A shorter
+  minimum look-ahead, 3 m instead of 4 m, helped too.
+- **Late braking:** the P gain went from 0.35 to 0.6, and the car now reads the speed plan 0.6 s
+  ahead.
+- An even shorter look-ahead or higher gain scored a little better here. We did not use them,
+  because camera lanes are noisy and a very short look-ahead makes a car twitch.
 
 ## 12. Questions to test yourself
 

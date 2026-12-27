@@ -1,6 +1,6 @@
 # Project plan: camera-based self-driving in CARLA
 
-Status: plan and decisions D1-D4 approved. **Phases 0 to 3 are complete.** Phases 4 and 5 are approved.
+Status: plan and decisions D1-D4 approved. **Phases 0 to 4 are complete.** Phase 5 is approved.
 
 ## 1. Goal
 
@@ -72,6 +72,12 @@ second over 5,000 steps. About 1.7 GB of VRAM is left for both models.
   car's path, whatever its label.
 - The repository now has an AGPL-3.0 `LICENSE`, as decided in D3.
 - OneDrive grew to 6 GB of memory. Keep it closed while training or driving.
+
+### Update after Phase 4 (2026-12-27)
+
+- Ten of ten routes in Town01 were completed with true route points. The mean sideways error was
+  0.04 m and the worst was 0.50 m.
+- Routes come from our own seeded generator, so no extra libraries were needed.
 
 ## 3. Decisions (approved)
 

@@ -4,7 +4,7 @@ Camera-based self-driving stack in CARLA, built as a resume project. Act as a
 senior autonomous-driving engineer and mentor. See `PLAN.md` for phases, open
 decisions and metric definitions.
 
-**Current state: plan and decisions D1-D4 approved. Phases 0 to 3 are complete. On 2026-12-27 the user approved Phases 4 and 5 in advance: finish and report each phase,
+**Current state: plan and decisions D1-D4 approved. Phases 0 to 4 are complete. On 2026-12-27 the user approved Phases 4 and 5 in advance: finish and report each phase,
 then continue. Stop after Phase 5 and wait for "next phase" before starting Phase 6.**
 
 ## Environment
