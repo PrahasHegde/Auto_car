@@ -1,0 +1,52 @@
+# Phase 5: the complete driving agent. All values are tuned on Town01 only.
+car:
+  front_m: 2.4               # from the car's centre to its front bumper
+  half_width_m: 1.0
+
+lane:
+  width_m: 4.0
+  min_width_m: 2.5
+  max_width_m: 5.5
+  near_m: 2.9                # part of the road in front of the camera that is used
+  far_m: 16.0
+  min_lookahead_m: 6.0       # from the rear axle; the camera cannot see closer road
+  hold_distance_m: 8.0       # how far to trust the last lane that was seen
+  hold_speed_mps: 4.0
+  backup_speed_mps: 3.0
+  junction_before_m: 4.0     # steer by the route from here before a junction ...
+  junction_after_m: 2.0      # ... until here after it
+
+tracking:
+  pixel_noise: 1.5
+  base_noise_m: 0.3
+  acceleration_noise: 3.0
+  gate_m: 2.0
+  min_hits: 3
+  max_missed_s: 0.6
+
+path:
+  margin_m: 0.4              # free space wanted on each side of the car
+  range_m: 45.0
+  prediction_s: 1.5          # expect moving objects to continue for this long
+  min_predict_hits: 8
+
+light:
+  height_m: 1.25             # housing size, measured on Town01 labels
+  range_m: 40.0
+  position_tolerance_m: 9.0  # the light must stand this close to the junction entry
+  min_right_m: 0.5
+  max_right_m: 6.5
+  stop_before_junction_m: 10.0   # car centre; closer than this the light leaves the picture
+  min_view_m: 5.0            # never drive closer than this to a red light
+  confirm_frames: 2
+  forget_s: 1.0
+
+behavior:
+  comfort_mps2: 2.0
+  yellow_mps2: 3.0           # stop for yellow only if this much braking is enough
+  hard_mps2: 5.0             # needing more braking than this is an emergency
+  standstill_gap_m: 4.0
+  time_gap_s: 1.2
+  min_ttc_s: 1.2
+  contact_gap_m: 1.0
+  release_frames: 10

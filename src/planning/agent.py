@@ -1,0 +1,233 @@
+"""The driving agent: one picture in, steering and pedals out.
+
+It only ever receives an `Observation`. It has no access to the simulator.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+import yaml
+
+from src.control.config import ControlConfig
+from src.control.pure_pursuit import PurePursuit
+from src.control.speed import SpeedController
+from src.perception.distance import CameraGeometry
+from src.perception.lane_path import LaneConfig, lane_centre, point_at_radius
+from src.perception.object_detector import Detection
+from src.perception.tracking import Measurement, Track, Tracker, TrackingConfig
+from src.planning.behavior import BehaviorConfig, Decision, Lead, State, StateMachine
+from src.planning.lights import LightConfig, LightMemory, SeenLight
+from src.planning.route import Pose, Route, RouteTracker, plan_speeds, to_vehicle_frame
+
+LANE, JUNCTION, HOLD, BACKUP = "lane", "junction", "hold", "backup"
+
+
+@dataclass(frozen=True)
+class Observation:
+    image: np.ndarray    # BGR camera picture
+    pose: Pose
+    pitch_rad: float
+    speed_mps: float
+
+
+@dataclass(frozen=True)
+class CarConfig:
+    front_m: float
+    half_width_m: float
+
+
+@dataclass(frozen=True)
+class PathConfig:
+    margin_m: float
+    range_m: float
+    prediction_s: float
+    min_predict_hits: int
+
+
+@dataclass(frozen=True)
+class DrivingConfig:
+    car: CarConfig
+    lane: LaneConfig
+    tracking: TrackingConfig
+    path: PathConfig
+    light: LightConfig
+    behavior: BehaviorConfig
+
+
+def load_driving_config(path: str | Path) -> DrivingConfig:
+    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    return DrivingConfig(CarConfig(**raw["car"]), LaneConfig(**raw["lane"]),
+                         TrackingConfig(**raw["tracking"]), PathConfig(**raw["path"]),
+                         LightConfig(**raw["light"]), BehaviorConfig(**raw["behavior"]))
+
+
+@dataclass
+class Command:
+    steer: float
+    throttle: float
+    brake: float
+
+
+@dataclass
+class Debug:
+    """Everything the overlay and the log need."""
+    decision: Decision
+    steer_source: str
+    progress_m: float
+    colour: str | None
+    lead: Lead | None
+    lead_id: int | None
+    detections: list[Detection]
+    distances: list[float]
+    tracks: list[Track]
+    mask: np.ndarray
+    target: tuple[float, float]              # steering point, metres from the car's centre
+    lane_points: np.ndarray = field(default_factory=lambda: np.empty((0, 2)))
+
+
+class DrivingAgent:
+    def __init__(self, route: Route, camera: CameraGeometry, driving: DrivingConfig,
+                 control: ControlConfig, dt: float, lane_model, object_model) -> None:
+        self.cfg, self.control, self.camera, self.route = driving, control, camera, route
+        self.lane_model, self.object_model = lane_model, object_model
+        self.position = RouteTracker(route)
+        self.speeds = plan_speeds(route, control.speed.cruise_mps, control.speed.max_lateral_mps2,
+                                  control.speed.deceleration_mps2)
+        self.pursuit = PurePursuit(control.steering)
+        self.pedals = SpeedController(control.pid, control.speed.acceleration_mps2, dt)
+        self.tracker = Tracker(driving.tracking, dt, camera.focal, camera.height_m)
+        self.light = LightMemory(driving.light, dt)
+        self.machine = StateMachine(driving.behavior)
+        self._held: np.ndarray | None = None  # last lane centre, in world coordinates
+        self._held_at = -math.inf
+
+    # -- perception ---------------------------------------------------------------------
+
+    def _to_world(self, forward: float, right: float, pose: Pose) -> tuple[float, float]:
+        c, s = math.cos(pose.yaw_rad), math.sin(pose.yaw_rad)
+        return pose.x + forward * c - right * s, pose.y + forward * s + right * c
+
+    def _locate(self, detections: list[Detection], obs: Observation
+                ) -> tuple[list[Measurement], list[SeenLight], list[float]]:
+        cam = self.camera
+        obstacles, lights, distances = [], [], []
+        for d in detections:
+            left, top, right, bottom = d.box
+            middle = (left + right) / 2
+            if d.name.startswith("light_"):
+                z = cam.size_distance(bottom - top, self.cfg.light.height_m)
+                x, y = self._to_world(z + cam.forward_m, cam.right(middle, z), obs.pose)
+                along, side = self._on_route(np.array([x, y]))
+                lights.append(SeenLight(d.name[6:], along, side, z, d.confidence))
+            else:
+                z = cam.road_distance(bottom, obs.pitch_rad)
+                if z < self.cfg.path.range_m + 10:
+                    x, y = self._to_world(z + cam.forward_m, cam.right(middle, z), obs.pose)
+                    half = min(1.2, (right - left) / 2 / cam.focal * z)
+                    obstacles.append(Measurement(x, y, half, z, d.name, d.box))
+            distances.append(z)
+        return obstacles, lights, distances
+
+    def _on_route(self, point: np.ndarray) -> tuple[float, float]:
+        """Position of a world point along the route ahead, and metres to the right of it."""
+        r, s = self.route, self.position.progress
+        near = np.flatnonzero((r.distance >= s - 3) & (r.distance <= s + self.cfg.path.range_m + 10))
+        i = int(near[np.argmin(np.linalg.norm(r.points[near] - point, axis=1))])
+        heading = r.heading_at(float(r.distance[i]))
+        dx, dy = point - r.points[i]
+        return (float(r.distance[i]) + dx * math.cos(heading) + dy * math.sin(heading),
+                -dx * math.sin(heading) + dy * math.cos(heading))
+
+    # -- planning -----------------------------------------------------------------------
+
+    def _find_lead(self, tracks: list[Track], speed: float) -> tuple[Lead | None, int | None]:
+        """The nearest object in, or about to enter, the strip that the car will drive through."""
+        cfg, best, best_id = self.cfg, None, None
+        for t in tracks:
+            along, side = self._on_route(t.position)
+            gap = along - self.position.progress - cfg.car.front_m
+            if gap < -1.0 or gap > cfg.path.range_m:
+                continue
+            free = cfg.car.half_width_m + cfg.path.margin_m + t.last.half_width_m
+            inside = abs(side) < free
+            heading = self.route.heading_at(min(along, self.route.length))
+            v_along = t.velocity[0] * math.cos(heading) + t.velocity[1] * math.sin(heading)
+            if not inside and t.hits >= cfg.path.min_predict_hits:
+                v_side = -t.velocity[0] * math.sin(heading) + t.velocity[1] * math.cos(heading)
+                wait = min(cfg.path.prediction_s, max(gap, 0.0) / max(speed, 1.0))
+                later = side + v_side * wait
+                # Only something slow across the road, such as a walker, and moving towards us.
+                inside = abs(v_side) > 0.4 and (abs(later) < free or side * later < 0)
+            if inside and (best is None or gap < best.gap_m):
+                best, best_id = Lead(gap, v_along if t.hits >= cfg.path.min_predict_hits else 0.0), t.id
+        return best, best_id
+
+    def _steering_point(self, points: np.ndarray, obs: Observation) -> tuple[np.ndarray, str]:
+        """Point to steer to, from the rear axle, and where it came from."""
+        cfg, s = self.cfg.lane, self.position.progress
+        half = self.control.steering.wheelbase_m / 2
+        rear = Pose(*self._to_world(-half, 0.0, obs.pose), obs.pose.yaw_rad)
+        look = self.pursuit.lookahead(obs.speed_mps)
+        by_route = to_vehicle_frame(self.route.point_at(s - half + look), rear)
+        if self.route.junction_between(s - cfg.junction_after_m, s + cfg.junction_before_m):
+            self._held = None
+            return by_route, JUNCTION
+        look = max(look, cfg.min_lookahead_m)
+        target = point_at_radius(points + (half, 0.0), look)
+        if target is not None:
+            self._held = np.array([self._to_world(f, r, obs.pose) for f, r in points])
+            self._held_at = s
+            return target, LANE
+        if self._held is not None and s - self._held_at < cfg.hold_distance_m:
+            target = point_at_radius(to_vehicle_frame(self._held, rear), look, 2.0)
+            if target is not None:
+                return target, HOLD
+        return by_route, BACKUP
+
+    def step(self, obs: Observation) -> tuple[Command, Debug]:
+        cfg, speed = self.cfg, obs.speed_mps
+        s = self.position.update(obs.pose.x, obs.pose.y)
+        mask = self.lane_model.predict(obs.image)
+        detections = self.object_model.detect(obs.image)
+        obstacles, lights, distances = self._locate(detections, obs)
+        tracks = self.tracker.update(obstacles)
+        lead, lead_id = self._find_lead(tracks, speed)
+
+        points = lane_centre(mask, self.camera, cfg.lane, obs.pitch_rad)
+        target, source = self._steering_point(points, obs)
+        steer = self.pursuit.steer(float(target[0]), float(target[1]), speed)
+
+        cruise = float(np.interp(s + speed * self.control.speed.preview_s, self.route.distance,
+                                 self.speeds))
+        cruise = max(cruise, 1.0)  # keep rolling to the end of the route
+        if source == HOLD:
+            cruise = min(cruise, cfg.lane.hold_speed_mps)
+        elif source == BACKUP:
+            cruise = min(cruise, cfg.lane.backup_speed_mps)
+
+        entry = self.route.next_junction(s)
+        colour = self.light.update(lights, entry, s, speed)
+        stop_gap = None if self.light.stop_at is None else self.light.stop_at - s
+        if colour in ("red", "yellow") and entry is not None:
+            ours = self.light.choose(lights, entry)
+            if ours is not None and ours.distance_m < 25:
+                # Never drive so close that the light leaves the picture.
+                stop_gap = min(stop_gap, ours.distance_m - cfg.light.min_view_m)
+        decision = self.machine.step(speed, cruise, lead, colour, stop_gap)
+        if decision.full_brake:
+            throttle, brake = 0.0, 1.0
+            self.pedals.reset()
+        else:
+            throttle, brake = self.pedals.step(decision.target_mps, speed)
+        half = self.control.steering.wheelbase_m / 2
+        return Command(steer, throttle, brake), Debug(
+            decision, source, s, colour, lead, lead_id, detections, distances, tracks, mask,
+            (float(target[0]) - half, float(target[1])), points)
+
+
+__all__ = ["DrivingAgent", "Observation", "Command", "Debug", "DrivingConfig", "State",
+           "load_driving_config"]

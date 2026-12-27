@@ -62,6 +62,11 @@ class Route:
         i = int(np.clip(np.searchsorted(self.distance, distance), 0, len(self.points) - 1))
         return bool(self.in_junction[i])
 
+    def junction_between(self, start: float, end: float) -> bool:
+        """Whether any route point between two distances lies in a junction."""
+        near = (self.distance >= start) & (self.distance <= end)
+        return bool(self.in_junction[near].any())
+
     def next_junction(self, distance: float) -> float | None:
         """Distance along the route of the next junction entry ahead, or None."""
         entries = np.flatnonzero(self.in_junction[1:] & ~self.in_junction[:-1]) + 1
