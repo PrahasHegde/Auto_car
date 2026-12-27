@@ -46,15 +46,21 @@ def _xyz(v: carla.Location | carla.Vector3D) -> tuple[float, float, float]:
     return (v.x, v.y, v.z)
 
 
-def ego_lane_edges(start: carla.Waypoint, cfg: LaneConfig) -> tuple[np.ndarray, np.ndarray]:
-    """Left and right edge points of the current lane, up to the next junction."""
+def ego_lane_edges(
+    start: carla.Waypoint, cfg: LaneConfig, height_offset_m: float
+) -> tuple[np.ndarray, np.ndarray]:
+    """Left and right edge points of the current lane, up to the next junction.
+
+    height_offset_m: visible road height minus map height. In Town02 the road is drawn
+    0.22 m above the map, which would make the projected lane too narrow.
+    """
     left, right = [], []
     options = start.next(cfg.start_m)
     distance = cfg.start_m
     while distance <= cfg.length_m and len(options) == 1 and not options[0].is_junction:
         waypoint = options[0]
         side = np.array(_xyz(waypoint.transform.get_right_vector())) * waypoint.lane_width / 2
-        centre = np.array(_xyz(waypoint.transform.location))
+        centre = np.array(_xyz(waypoint.transform.location)) + (0.0, 0.0, height_offset_m)
         left.append(centre - side)
         right.append(centre + side)
         options = waypoint.next(cfg.step_m)
@@ -220,7 +226,9 @@ class SessionRecorder:
                                       (width, height))
 
         waypoint = world_map.get_waypoint(ego.get_location())
-        left, right = ego_lane_edges(waypoint, self.data.lane)
+        # The car stands on the visible road, so its height is the true road height.
+        height_offset_m = ego.get_location().z - waypoint.transform.location.z
+        left, right = ego_lane_edges(waypoint, self.data.lane, height_offset_m)
         mask = lane_mask(left, right, world_to_sensor, self.k, tags)
         lane_ok = not waypoint.is_junction and int((mask > 0).sum()) >= self.data.lane.min_pixels
         return {

@@ -1,6 +1,6 @@
 # Project plan: camera-based self-driving in CARLA
 
-Status: plan and decisions D1-D4 approved. **Phases 0 and 1 are complete.** Phase 2 has not started.
+Status: plan and decisions D1-D4 approved. **Phases 0 to 2 are complete.** Phase 3 has not started.
 
 ## 1. Goal
 
@@ -53,6 +53,16 @@ second over 5,000 steps. About 1.7 GB of VRAM is left for both models.
   uses `Town02_Opt`, the same town stored in layers. **All Town02 work, including Phase 6,
   must use it.**
 - Yellow lights are rare (204 in training), so expect that class to be the weakest.
+
+### Update after Phase 2 (2026-12-27)
+
+- The neural network is used for driving. On Town02 it scored 0.935 mean IoU, against 0.779
+  for OpenCV and 0.766 for a fixed shape that ignores the picture.
+- IoU alone is misleading here, so the lane-centre error in metres is reported as well.
+- The Town02 lane labels from Phase 1 were wrong: that road is drawn 0.22 m above CARLA's
+  map. The labels were fixed and Town02 was recorded again. Town01 was not affected.
+- For Phase 5: sharp bends are a weak point, and the network ends the lane 1 to 2 m early at
+  some junctions.
 
 ## 3. Decisions (approved)
 

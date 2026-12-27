@@ -4,8 +4,8 @@ Camera-based self-driving stack in CARLA, built as a resume project. Act as a
 senior autonomous-driving engineer and mentor. See `PLAN.md` for phases, open
 decisions and metric definitions.
 
-**Current state: plan and decisions D1-D4 approved. Phases 0 and 1 are complete. Wait for
-the user to say "next phase" before starting Phase 2.**
+**Current state: plan and decisions D1-D4 approved. Phases 0 to 2 are complete. Wait for
+the user to say "next phase" before starting Phase 3.**
 
 ## Environment
 - Windows 11, Ryzen 7 6800H, 16 GB RAM, RTX 3050 Ti Laptop with 4 GB VRAM.
@@ -19,6 +19,9 @@ the user to say "next phase" before starting Phase 2.**
 - Plain Town02 crashes at Low quality. The launcher opens `Town02_Opt` instead (`map_files`
   in `configs/sim.yaml`).
 - An actor's position reads as (0, 0, 0) until the first tick after spawning.
+- In Town02 the visible road is 0.22 m above the map height (0 in Town01). Use the height of
+  the car, not of the waypoint, when projecting map points into the picture.
+- Lane weights: `C:\carla_av\weights\lane_lraspp.pt`. Report lane-centre error as well as IoU.
 - Dataset: `C:\carla_av\data\v1`. Check it with `scripts/check_dataset.py`. For lanes, use
   only frames whose metadata says `lane_valid`.
 - Python 3.12 virtual environment: `C:\carla_av\venv\Scripts\python.exe`

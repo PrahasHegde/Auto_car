@@ -14,7 +14,7 @@ results are added as each phase is built.
 |---|---|---|
 | 0 | Setup | Done |
 | 1 | Dataset | Done |
-| 2 | Lanes | Not started |
+| 2 | Lanes | Done |
 | 3 | Objects | Not started |
 | 4 | Control | Not started |
 | 5 | Integration | Not started |
@@ -534,7 +534,7 @@ To record again from nothing, delete `C:\carla_av\data\v1` first, then:
 |---|---|---|---|---|---|---|---|---|
 | Train | Town01 | 4,800 | 3,897 | 3,566 | 4,389 | 1,133 | 204 | 528 |
 | Validation | Town01 | 1,200 | 906 | 918 | 1,110 | 346 | 44 | 144 |
-| Test | Town02 | 1,520 | 1,163 | 2,338 | 2,831 | 430 | 76 | 224 |
+| Test | Town02 | 1,520 | 1,211 | 2,386 | 2,727 | 382 | 67 | 232 |
 
 The last five columns count labelled objects. Every split has the same number of frames
 from each of eight conditions: clear day, clear sunset, cloudy day, wet day, rainy day,
@@ -591,8 +591,11 @@ or right at a junction are marked `lane_valid: false` and are not used for lanes
 
 - We looked at samples from different weather types and both towns.
 - The checker compares every traffic-light label with the picture itself: red lamps are on
-  top and green ones at the bottom. For lights at least 15 pixels tall, 2,104 agreed, 0
-  disagreed, and 415 were not clear enough to judge.
+  top and green ones at the bottom. For lights at least 15 pixels tall, 2,082 agreed, 0
+  disagreed, and 400 were not clear enough to judge.
+- It compares the left edge of the lane label with the yellow paint in the picture. The
+  typical difference is under 5 cm in every split. This check was added in Phase 2, after it
+  exposed a mistake (see the Phase 2 debugging story).
 - It also checks that no file is missing and that no frame is in the wrong town's split.
 
 #### Known limits of the dataset
@@ -625,6 +628,117 @@ A second lesson came from a mistake. Some frames had no lane label, and it looke
 bridges were being missed, so the recording was stopped. Checking showed that all of those
 frames were at junctions, where having no label is correct. Test an idea before acting on it.
 
+### Phase 2: Lanes
+
+**Purpose:** find the car's own lane in the picture, and measure which method does it best.
+
+| File | Job |
+|---|---|
+| `configs/lanes.yaml` | Settings for both methods and for training |
+| `src/perception/lane_classical.py` | OpenCV method |
+| `src/perception/lane_model.py` | Neural network, and a detector that runs it |
+| `src/perception/lane_data.py` | Loads training data and simulates camera movement |
+| `src/evaluation/lanes.py` | IoU and lane-centre error |
+| `scripts/train_lanes.py` | Trains the network (about 11 minutes on this laptop) |
+| `scripts/evaluate_lanes.py` | Compares the methods and draws the chart |
+
+```powershell
+& $py scripts\evaluate_lanes.py --split test   # needs no simulator
+& $py scripts\train_lanes.py                   # optional; replaces the trained weights
+```
+
+#### Results on Town02, a town the network never saw
+
+1,211 frames:
+
+| Method | Mean IoU | Centre error, median | Centre error, 95th percentile | No lane at 10 m |
+|---|---|---|---|---|
+| **Neural network** | **0.935** | **0.05 m** | **0.59 m** | 7.2% |
+| OpenCV | 0.779 | 0.08 m | 2.69 m | 0.3% |
+| Fixed shape | 0.766 | 0.19 m | 2.88 m | 0% |
+
+On Town01 validation the network scored 0.981. That is higher because it learned from the
+same streets, so 0.935 is the number to quote.
+
+| Speed, one picture at a time | FPS |
+|---|---|
+| Neural network on the GPU | 76 |
+| Neural network on the CPU | 24 |
+| OpenCV on the CPU | 221 |
+
+Speed was measured with CARLA closed. It will be lower when both share the GPU.
+
+![Scores by weather](docs/results/lanes_test.png)
+
+In the examples below, teal is correct, red is wrongly marked as lane, and pink is missed.
+The top row is the network and the bottom row is OpenCV:
+
+![Example lanes in Town02](docs/images/lanes_examples.jpg)
+
+#### Why there is a "fixed shape" method
+
+It ignores the picture and always gives the average lane. It still gets 0.766, because roads
+are mostly straight and CARLA's autopilot stays in the middle. Without this reference, 0.779
+for OpenCV would sound good. **Always compare with something trivial.**
+
+It also shows why IoU is not enough. We therefore measure the **lane-centre error**: how many
+metres the middle of the predicted lane is from the true middle, 10 m ahead. That is what the
+steering will use.
+
+#### How the OpenCV method works
+
+1. Warp the road into a top-down view.
+2. Look for yellow paint on the left. The Lab colour space separates colour from brightness,
+   so this also works at night.
+3. Look for the thin dark line of the kerb on the right.
+4. Shift both by half a lane so that they vote for one centre curve.
+5. Pick the curve with **RANSAC**: draw many curves through random points and keep the one
+   that most points agree with. Stray points are ignored.
+
+It knows nothing about cars or junctions, so it paints the lane over them. That costs it some
+IoU. Its larger problem is that it sometimes locks onto the wrong line.
+
+#### How the network was trained
+
+- LR-ASPP with a MobileNetV3 backbone: 3.2 million parameters, a small network.
+- The backbone started from weights trained on ImageNet photos.
+- **Loss:** cross-entropy judges each pixel, and Dice judges the overlap of the whole shape.
+- **Augmentation:** we changed brightness and colour, and simulated the car being up to 1 m
+  off-centre and turned by up to 10 degrees. Every recorded frame has the car neatly in its
+  lane, but a real controller drifts, and the network must recognise the lane then too.
+- We did not mirror the pictures, because the centre line is always on our left.
+- The version with the best Town01 validation score was kept.
+
+In a test with simulated off-centre views of Town02, the network kept its 0.935 IoU, while the
+fixed shape fell to 0.665. These views are computed from normal pictures, so the real test
+comes in Phase 5.
+
+#### What still goes wrong
+
+- **Sharp bends:** in the worst frame (IoU 0.31) it found only the nearest part of a bend.
+- **Junctions:** in the 7.2% of frames with no lane at 10 m, it ended the lane 1 to 2 m before
+  the label did. The lane was still found at 5 m in all of those frames.
+- **Night** scores lowest, at 0.914 on clear nights.
+
+#### Debugging story: wrong labels in the test town
+
+The first Town02 score was only 0.816. It would have been easy to say that the network does
+not generalise. Instead we looked at the errors: the network reached the painted line, and the
+label stopped short of it.
+
+1. **Check without the network:** the yellow paint was 0.28 m outside the label in Town02, but
+   only 0.03 m in Town01. So the labels were wrong.
+2. **Find the cause:** the labels were 3.53 m wide, but the map says lanes are 4.0 m. A road
+   drawn 0.2 m higher than the map would explain this, since `4.0 * 1.6 / 1.8 = 3.56`.
+3. **Prove it:** CARLA's visible road in Town02 is exactly 0.22 m above its map. In Town01 the
+   difference is zero.
+4. **Fix it:** use the road height under the car. Record Town02 again.
+5. **Prevent it:** the dataset checker now compares labels with the paint.
+
+Changing test labels after seeing a score is risky, because it can become a way to improve
+results unfairly. It was justified here because the proof did not depend on the network, and
+the network was not changed between the two tests.
+
 ## 12. Questions to test yourself
 
 1. Why does a one-pixel error matter more at 40 m than at 20 m?
@@ -635,6 +749,8 @@ frames were at junctions, where having no label is correct. Test an idea before 
 6. Why is the controller first tested without the camera?
 7. Why do we leave out a traffic light that is cut off by the picture edge?
 8. Why does replaying the same seed help when hunting a crash?
+9. What does the fixed-shape method teach us about the IoU scores?
+10. When is it acceptable to change test labels after seeing a result?
 
 If you can answer these in your own words, you can explain the core of this project
 in an interview.

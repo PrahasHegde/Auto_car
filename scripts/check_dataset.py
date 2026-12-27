@@ -8,11 +8,13 @@ import random
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from _bootstrap import ROOT
+from _bootstrap import DEFAULT_CONFIG, ROOT
 
 import cv2
 import numpy as np
 
+from src.perception.camera import intrinsics
+from src.sim.config import load_config
 from src.sim.dataset_config import load_dataset_config
 from src.sim.labeling import CLASS_NAMES, LIGHT_GREEN, LIGHT_RED, LIGHT_YELLOW
 
@@ -44,6 +46,26 @@ def lit_lamp(crop: np.ndarray) -> int | None:
     return (LIGHT_RED, LIGHT_YELLOW, LIGHT_GREEN)[order[2]]
 
 
+def paint_offsets_m(image: np.ndarray, mask: np.ndarray, k: np.ndarray, height_m: float) -> list:
+    """Sideways distance from the lane label's left edge to the yellow paint in the picture.
+
+    This tests the lane labels against the picture. It should be close to zero.
+    """
+    yellowness = cv2.cvtColor(image, cv2.COLOR_BGR2LAB)[:, :, 2].astype(float)
+    offsets = []
+    for row in range(250, 335, 6):
+        px_per_m = (row - k[1, 2]) / height_m
+        label = np.flatnonzero(mask[row])
+        if len(label) < 50 or label[0] < px_per_m:
+            continue
+        start = int(label[0] - px_per_m)
+        near_edge = yellowness[row, start:int(label[0] + px_per_m)]
+        paint = np.flatnonzero(near_edge - np.median(yellowness[row]) > 15)
+        if len(paint) >= 2:
+            offsets.append((start + paint.mean() - label[0]) / px_per_m)
+    return offsets
+
+
 def draw(image: np.ndarray, mask: np.ndarray, boxes: list, lane_valid: bool) -> np.ndarray:
     out = image.copy()
     if lane_valid:
@@ -63,6 +85,9 @@ def main() -> int:
     config = load_dataset_config(ROOT / "configs" / "dataset.yaml")
     root = args.root or config.root
     rng = random.Random(0)
+    camera = load_config(DEFAULT_CONFIG).camera
+    k = intrinsics(camera.width, camera.height, camera.fov_deg)
+    paint: dict[str, list[float]] = defaultdict(list)
     problems: list[str] = []
     sheets: dict[str, list] = defaultdict(list)
     print(f"{'split':6}{'town':8}{'frames':>7}{'lanes':>7}" + "".join(f"{n:>14}" for n in CLASS_NAMES)
@@ -94,6 +119,9 @@ def main() -> int:
             counts.update(b[0] for b in boxes)
             empty += not boxes
             lanes += row["lane_valid"]
+            if row["lane_valid"]:
+                mask = cv2.imread(str(root / "lane_masks" / split / f"{row['stem']}.png"), 0)
+                paint[split] += paint_offsets_m(image, mask, k, camera.z)
             for cls, x0, y0, x1, y1 in boxes:
                 if cls >= LIGHT_RED and y1 - y0 >= 15:
                     guess = lit_lamp(image[y0:y1, x0:x1])
@@ -110,6 +138,13 @@ def main() -> int:
           f"{dict(agreement)}")
     for line in disagreements[:20]:
         print("  differs:", line)
+
+    for split, offsets in paint.items():
+        middle = float(np.median(offsets))
+        print(f"Yellow paint compared with the lane label's left edge, {split}: "
+              f"median {middle:+.3f} m over {len(offsets)} rows")
+        if abs(middle) > 0.12:
+            problems.append(f"{split}: lane labels do not line up with the painted line")
 
     out_dir = root / "samples"
     out_dir.mkdir(exist_ok=True)

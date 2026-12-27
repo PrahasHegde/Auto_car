@@ -1,0 +1,326 @@
+{
+  "split": "test",
+  "town": "Town02",
+  "frames": 1211,
+  "overall": {
+    "Neural network": {
+      "frames": 1211,
+      "mean_iou": 0.9353,
+      "worst_5pct_iou": 0.753,
+      "median_centre_error_m": 0.047,
+      "p95_centre_error_m": 0.594,
+      "lane_not_found_pct": 7.17
+    },
+    "OpenCV": {
+      "frames": 1211,
+      "mean_iou": 0.7793,
+      "worst_5pct_iou": 0.1481,
+      "median_centre_error_m": 0.078,
+      "p95_centre_error_m": 2.694,
+      "lane_not_found_pct": 0.33
+    },
+    "Fixed shape": {
+      "frames": 1211,
+      "mean_iou": 0.766,
+      "worst_5pct_iou": 0.1915,
+      "median_centre_error_m": 0.187,
+      "p95_centre_error_m": 2.883,
+      "lane_not_found_pct": 0.0
+    }
+  },
+  "simulated_off_centre": {
+    "Neural network": {
+      "frames": 1211,
+      "mean_iou": 0.9346,
+      "worst_5pct_iou": 0.7476,
+      "median_centre_error_m": 0.047,
+      "p95_centre_error_m": 0.391,
+      "lane_not_found_pct": 7.83
+    },
+    "OpenCV": {
+      "frames": 1211,
+      "mean_iou": 0.7629,
+      "worst_5pct_iou": 0.1217,
+      "median_centre_error_m": 0.094,
+      "p95_centre_error_m": 3.487,
+      "lane_not_found_pct": 0.55
+    },
+    "Fixed shape": {
+      "frames": 1211,
+      "mean_iou": 0.6655,
+      "worst_5pct_iou": 0.1449,
+      "median_centre_error_m": 0.812,
+      "p95_centre_error_m": 3.541,
+      "lane_not_found_pct": 0.0
+    }
+  },
+  "by_weather": {
+    "Neural network": {
+      "clear_day": {
+        "frames": 155,
+        "mean_iou": 0.939,
+        "worst_5pct_iou": 0.7908,
+        "median_centre_error_m": 0.062,
+        "p95_centre_error_m": 0.125,
+        "lane_not_found_pct": 2.42
+      },
+      "clear_night": {
+        "frames": 142,
+        "mean_iou": 0.9138,
+        "worst_5pct_iou": 0.7493,
+        "median_centre_error_m": 0.047,
+        "p95_centre_error_m": 1.75,
+        "lane_not_found_pct": 5.26
+      },
+      "clear_sunset": {
+        "frames": 162,
+        "mean_iou": 0.9481,
+        "worst_5pct_iou": 0.8153,
+        "median_centre_error_m": 0.039,
+        "p95_centre_error_m": 1.07,
+        "lane_not_found_pct": 9.59
+      },
+      "cloudy_day": {
+        "frames": 155,
+        "mean_iou": 0.9476,
+        "worst_5pct_iou": 0.8491,
+        "median_centre_error_m": 0.047,
+        "p95_centre_error_m": 0.112,
+        "lane_not_found_pct": 7.63
+      },
+      "rain_day": {
+        "frames": 146,
+        "mean_iou": 0.9267,
+        "worst_5pct_iou": 0.7359,
+        "median_centre_error_m": 0.047,
+        "p95_centre_error_m": 0.637,
+        "lane_not_found_pct": 4.5
+      },
+      "rain_night": {
+        "frames": 153,
+        "mean_iou": 0.9186,
+        "worst_5pct_iou": 0.5968,
+        "median_centre_error_m": 0.047,
+        "p95_centre_error_m": 1.516,
+        "lane_not_found_pct": 6.86
+      },
+      "rain_sunset": {
+        "frames": 162,
+        "mean_iou": 0.9499,
+        "worst_5pct_iou": 0.8589,
+        "median_centre_error_m": 0.047,
+        "p95_centre_error_m": 0.147,
+        "lane_not_found_pct": 3.52
+      },
+      "wet_day": {
+        "frames": 136,
+        "mean_iou": 0.9351,
+        "worst_5pct_iou": 0.7228,
+        "median_centre_error_m": 0.031,
+        "p95_centre_error_m": 0.462,
+        "lane_not_found_pct": 20.69
+      }
+    },
+    "OpenCV": {
+      "clear_day": {
+        "frames": 155,
+        "mean_iou": 0.8326,
+        "worst_5pct_iou": 0.4259,
+        "median_centre_error_m": 0.047,
+        "p95_centre_error_m": 1.453,
+        "lane_not_found_pct": 0.0
+      },
+      "clear_night": {
+        "frames": 142,
+        "mean_iou": 0.6337,
+        "worst_5pct_iou": 0.0165,
+        "median_centre_error_m": 0.062,
+        "p95_centre_error_m": 2.102,
+        "lane_not_found_pct": 0.0
+      },
+      "clear_sunset": {
+        "frames": 162,
+        "mean_iou": 0.8009,
+        "worst_5pct_iou": 0.2272,
+        "median_centre_error_m": 0.07,
+        "p95_centre_error_m": 3.687,
+        "lane_not_found_pct": 0.0
+      },
+      "cloudy_day": {
+        "frames": 155,
+        "mean_iou": 0.8292,
+        "worst_5pct_iou": 0.1907,
+        "median_centre_error_m": 0.047,
+        "p95_centre_error_m": 2.801,
+        "lane_not_found_pct": 0.0
+      },
+      "rain_day": {
+        "frames": 146,
+        "mean_iou": 0.7275,
+        "worst_5pct_iou": 0.1159,
+        "median_centre_error_m": 0.125,
+        "p95_centre_error_m": 2.5,
+        "lane_not_found_pct": 0.0
+      },
+      "rain_night": {
+        "frames": 153,
+        "mean_iou": 0.7561,
+        "worst_5pct_iou": 0.2361,
+        "median_centre_error_m": 0.164,
+        "p95_centre_error_m": 5.525,
+        "lane_not_found_pct": 0.0
+      },
+      "rain_sunset": {
+        "frames": 162,
+        "mean_iou": 0.8331,
+        "worst_5pct_iou": 0.1393,
+        "median_centre_error_m": 0.094,
+        "p95_centre_error_m": 1.873,
+        "lane_not_found_pct": 2.11
+      },
+      "wet_day": {
+        "frames": 136,
+        "mean_iou": 0.8058,
+        "worst_5pct_iou": 0.2788,
+        "median_centre_error_m": 0.062,
+        "p95_centre_error_m": 2.308,
+        "lane_not_found_pct": 0.0
+      }
+    },
+    "Fixed shape": {
+      "clear_day": {
+        "frames": 155,
+        "mean_iou": 0.7967,
+        "worst_5pct_iou": 0.3292,
+        "median_centre_error_m": 0.195,
+        "p95_centre_error_m": 1.795,
+        "lane_not_found_pct": 0.0
+      },
+      "clear_night": {
+        "frames": 142,
+        "mean_iou": 0.5756,
+        "worst_5pct_iou": 0.0406,
+        "median_centre_error_m": 0.328,
+        "p95_centre_error_m": 1.59,
+        "lane_not_found_pct": 0.0
+      },
+      "clear_sunset": {
+        "frames": 162,
+        "mean_iou": 0.7263,
+        "worst_5pct_iou": 0.2517,
+        "median_centre_error_m": 0.359,
+        "p95_centre_error_m": 2.758,
+        "lane_not_found_pct": 0.0
+      },
+      "cloudy_day": {
+        "frames": 155,
+        "mean_iou": 0.8167,
+        "worst_5pct_iou": 0.237,
+        "median_centre_error_m": 0.187,
+        "p95_centre_error_m": 2.304,
+        "lane_not_found_pct": 0.0
+      },
+      "rain_day": {
+        "frames": 146,
+        "mean_iou": 0.7344,
+        "worst_5pct_iou": 0.1177,
+        "median_centre_error_m": 0.141,
+        "p95_centre_error_m": 1.891,
+        "lane_not_found_pct": 0.0
+      },
+      "rain_night": {
+        "frames": 153,
+        "mean_iou": 0.7984,
+        "worst_5pct_iou": 0.3226,
+        "median_centre_error_m": 0.172,
+        "p95_centre_error_m": 6.355,
+        "lane_not_found_pct": 0.0
+      },
+      "rain_sunset": {
+        "frames": 162,
+        "mean_iou": 0.8457,
+        "worst_5pct_iou": 0.3488,
+        "median_centre_error_m": 0.109,
+        "p95_centre_error_m": 5.394,
+        "lane_not_found_pct": 0.0
+      },
+      "wet_day": {
+        "frames": 136,
+        "mean_iou": 0.8214,
+        "worst_5pct_iou": 0.3289,
+        "median_centre_error_m": 0.187,
+        "p95_centre_error_m": 0.622,
+        "lane_not_found_pct": 0.0
+      }
+    }
+  },
+  "speed": {
+    "Neural network (GPU)": {
+      "fps": 75.9,
+      "p95_ms": 22.94
+    },
+    "Neural network (CPU)": {
+      "fps": 24.2,
+      "p95_ms": 49.08
+    },
+    "OpenCV (CPU)": {
+      "fps": 221.3,
+      "p95_ms": 7.44
+    }
+  },
+  "machine": {
+    "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+    "carla_running": false
+  },
+  "worst_learned_frames": [
+    [
+      0.30747065101387405,
+      "Town02_rain_day_3004_0082"
+    ],
+    [
+      0.34817210130896137,
+      "Town02_rain_night_3007_0112"
+    ],
+    [
+      0.40576108963740104,
+      "Town02_rain_night_3007_0080"
+    ],
+    [
+      0.41571312449196524,
+      "Town02_cloudy_day_3002_0098"
+    ],
+    [
+      0.4461380373351601,
+      "Town02_rain_day_3004_0030"
+    ],
+    [
+      0.45241120995251155,
+      "Town02_clear_night_3006_0043"
+    ],
+    [
+      0.45537080485565645,
+      "Town02_wet_day_3003_0180"
+    ],
+    [
+      0.45820164348925413,
+      "Town02_rain_night_3007_0081"
+    ],
+    [
+      0.45891446815661235,
+      "Town02_wet_day_3003_0154"
+    ],
+    [
+      0.46789938364151257,
+      "Town02_rain_sunset_3005_0168"
+    ],
+    [
+      0.4754495042849941,
+      "Town02_rain_sunset_3005_0060"
+    ],
+    [
+      0.4757019201195132,
+      "Town02_rain_night_3007_0113"
+    ]
+  ]
+}
