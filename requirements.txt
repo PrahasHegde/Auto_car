@@ -6,3 +6,4 @@ opencv-python==5.1.0.95
 psutil==7.2.2
 pytest==9.2.0
 PyYAML==6.0.5
+matplotlib==3.11.2

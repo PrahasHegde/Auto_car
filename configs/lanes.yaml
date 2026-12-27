@@ -1,0 +1,40 @@
+# Phase 2: lane detection. All values are tuned on Town01 only.
+camera_height_m: 1.6         # same as configs/sim.yaml
+
+classical:
+  near_m: 3.0                # part of the road shown in the top-down view
+  far_m: 28.0
+  half_width_m: 6.0
+  metres_per_px_x: 0.05
+  metres_per_px_z: 0.10
+  lane_width_m: 4.0          # measured on Town01 training labels
+  yellow_threshold: 6.0      # how much yellower than the road a pixel must be
+  kerb_threshold: 14.0       # how much darker than its surroundings a pixel must be
+  yellow_weight: 6.0         # paint is stronger evidence than a dark line
+  max_centre_offset_m: 1.0
+  max_slope: 0.25
+  max_curvature: 0.02
+  inlier_m: 0.15
+  hypotheses: 1200
+  max_points: 800
+  min_score: 60.0
+  draw_far_m: 45.0
+
+model:
+  weights: C:\carla_av\weights\lane_lraspp.pt
+  threshold: 0.5
+
+training:
+  seed: 0
+  epochs: 12
+  batch_size: 8
+  learning_rate: 1.0e-3
+  weight_decay: 1.0e-4
+  workers: 2
+  # Simulated camera movement, so the network also sees the car off-centre and angled.
+  max_yaw_deg: 10.0
+  max_shift_m: 1.0
+  move_probability: 0.7
+
+evaluation:
+  centre_distance_m: 10.0    # where the lane-centre error is measured
