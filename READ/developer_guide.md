@@ -19,6 +19,7 @@ results are added as each phase is built.
 | 4 | Control | Done |
 | 5 | Integration | Done |
 | 6 | Evaluation | Done |
+| - | Version 2: fixes and a second test | Done |
 
 Numbers in worked examples below are calculations for teaching. They are not results.
 
@@ -1104,6 +1105,79 @@ say that night is worse, but the ranges overlap so much that this could be luck.
 
 Fixing these now and quoting the same 50 runs would be cheating, because we have seen the answers.
 A second version must be tuned in Town01 and tested with new seeds, and reported next to this one.
+That is what the next part describes.
+
+### Version 2: fixing the failures
+
+**Purpose:** fix the problems of version 1, then measure honestly whether it helped.
+
+#### What was changed
+
+| Problem in version 1 | Change | Where |
+|---|---|---|
+| Checked the route, not the car (814, 818) | **Body sweep:** simulate where the car's body will be over the next 14 m and check that area | `src/planning/sweep.py` |
+| Forgot pedestrians beside the camera (822) | Remember a pedestrian who left at the picture's edge for 7 s | `src/perception/tracking.py` |
+| Red called green (829) | **Second opinion:** look at which lamp is lit, by colour and height. The more careful answer wins | `src/perception/lamp.py` |
+| Red called green, second guard | After yellow comes red, so green within 8 s of yellow is not believed | `src/planning/lights.py` |
+| Pulled away at yellow (demo) | "Too late to stop" counts only while the car is rolling | `src/planning/behavior.py` |
+| Braked for vehicles in the other lane | A vehicle stands beside us if we can see our own lane free beyond it | `src/planning/agent.py` |
+
+`tests/test_version2.py` has a test for each cause. Two staged turns, `walker_turn` and
+`walker_blind` in `scripts/run_scenarios.py`, recreate the pedestrian collisions. The closest gap grew
+from 0.91 to 3.88 m and from 0.98 to 2.08 m.
+
+#### Result
+
+| Measure | Version 1 | Version 2 |
+|---|---|---|
+| Routes completed | 47 of 50 | 48 of 50 |
+| No collision or red-light violation | 43 of 50 | 43 of 50 |
+| Collisions | 4 (3 pedestrians, 1 vehicle) | 4 (1 pedestrian, 3 vehicles) |
+| Red lights passed | 2 of 160 | 2 of 148 |
+| Emergency brakes from above 3 m/s | 28 in 19.0 km | 12 in 19.6 km |
+
+The drop in hard braking is probably real: if both versions braked equally often, a difference this
+large would appear in only about 1 of 80 such comparisons. **Safety did not measurably improve.** Four
+collisions against four tells us nothing about which version is better.
+
+In Town01, version 2 had finished 14 of 14 routes without a collision. This is the same lesson as in
+Phase 6: a good result where you tuned the system says little about a new place.
+
+#### Why version 2 failed
+
+![Four failures of version 2](../docs/images/evaluation_failures_v2.jpg)
+
+1. **A fix that caused a failure (859).** The lamp check counts coloured pixels inside the light's box.
+   The box also contains some background. At sunset, a beige house has the same hue as a yellow lamp and
+   covered more pixels than the green lamp. "The more careful answer wins" then made the car wait at
+   green until time ran out. The check had been right on all 1,526 lights in the Town01 pictures, but
+   those did not include this background. *Possible fix:* compare only the three lamp positions, and
+   ignore areas that do not change.
+2. **Vehicles are not predicted sideways (863).** The planner asks where a pedestrian will be, but takes
+   a vehicle as it is now. A car crossing from the right was seen from 17 m and ignored until it was in
+   our lane. Version 1 had the same gap. Prediction was left out because the box of a passing car shrinks
+   at the picture's edge, which looks like sideways movement. *Possible fix:* predict vehicles only while
+   their whole box is visible.
+3. **Flickering decision (854).** Beside a standing bus the answer changed between "blocked" and "free".
+   Each "free" moved the car a little, until it touched the bus at 0.4 m/s. *Possible fix:* require
+   "free" for a second before moving, as is already done in other places (see hysteresis in section 7).
+4. **"Too late to stop" was never checked again (870).** The decision was correct at 16 km/h. Then a
+   turning van slowed the car to 9 km/h, and stopping had become easy. *Possible fix:* decide again when
+   the speed drops.
+5. **Trusting an old green (890).** The car waited 10 s for pedestrians where the light was out of
+   view, then drove on. This is the same cause as 822 in version 1. Version 2 forgets a light only after
+   40 s, because forgetting sooner could make the car wait forever. One forward camera cannot solve this
+   well; a second camera or a wider view could.
+6. **Not in the picture (863 pedestrian, 897).** A pedestrian was seen for a moment at the edge, and a car
+   not at all before the impact. This is the limit of one forward camera.
+7. **Blocked road (872).** The car cannot reverse or overtake.
+
+#### Interrupted runs
+
+Seeds 887 and 889 were interrupted when the laptop ran out of memory, and seed 890 when the program
+that ran the test was closed. They were started again from the beginning. This was not a choice based on
+how the car drove. The `attempts` column shows this only for 887, because the test script itself was
+restarted for the other two.
 
 ## 12. Questions to test yourself
 

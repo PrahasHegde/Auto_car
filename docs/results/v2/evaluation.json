@@ -1,0 +1,122 @@
+{
+  "clear": {
+    "runs": 17,
+    "km": 6.53,
+    "completed": 16,
+    "clean": 16,
+    "clean_range": [
+      0.73,
+      0.99
+    ],
+    "completion_mean": 0.9736,
+    "collisions": 0,
+    "collisions_by_kind": {
+      "vehicle": 0,
+      "walker": 0,
+      "other": 0
+    },
+    "collisions_per_km": 0.0,
+    "collisions_per_km_range": [
+      0.0,
+      0.565
+    ],
+    "red_lights_met": 59,
+    "red_violations": 0,
+    "cross_track_mean_m": 0.09,
+    "cross_track_max_m": 0.976,
+    "backup_share": 0.0,
+    "agent_fps": 27.1,
+    "loop_fps": 15.6,
+    "simulator_retries": 0
+  },
+  "rain": {
+    "runs": 17,
+    "km": 6.69,
+    "completed": 16,
+    "clean": 13,
+    "clean_range": [
+      0.527,
+      0.904
+    ],
+    "completion_mean": 0.9898,
+    "collisions": 3,
+    "collisions_by_kind": {
+      "vehicle": 2,
+      "walker": 1,
+      "other": 0
+    },
+    "collisions_per_km": 0.448,
+    "collisions_per_km_range": [
+      0.092,
+      1.31
+    ],
+    "red_lights_met": 43,
+    "red_violations": 1,
+    "cross_track_mean_m": 0.093,
+    "cross_track_max_m": 1.109,
+    "backup_share": 0.0,
+    "agent_fps": 27.0,
+    "loop_fps": 15.0,
+    "simulator_retries": 1
+  },
+  "night": {
+    "runs": 16,
+    "km": 6.35,
+    "completed": 16,
+    "clean": 14,
+    "clean_range": [
+      0.64,
+      0.965
+    ],
+    "completion_mean": 1.0,
+    "collisions": 1,
+    "collisions_by_kind": {
+      "vehicle": 1,
+      "walker": 0,
+      "other": 0
+    },
+    "collisions_per_km": 0.157,
+    "collisions_per_km_range": [
+      0.004,
+      0.877
+    ],
+    "red_lights_met": 46,
+    "red_violations": 1,
+    "cross_track_mean_m": 0.083,
+    "cross_track_max_m": 1.099,
+    "backup_share": 0.0,
+    "agent_fps": 27.3,
+    "loop_fps": 15.1,
+    "simulator_retries": 0
+  },
+  "all": {
+    "runs": 50,
+    "km": 19.58,
+    "completed": 48,
+    "clean": 43,
+    "clean_range": [
+      0.738,
+      0.93
+    ],
+    "completion_mean": 0.9876,
+    "collisions": 4,
+    "collisions_by_kind": {
+      "vehicle": 3,
+      "walker": 1,
+      "other": 0
+    },
+    "collisions_per_km": 0.204,
+    "collisions_per_km_range": [
+      0.056,
+      0.523
+    ],
+    "red_lights_met": 148,
+    "red_violations": 2,
+    "cross_track_mean_m": 0.089,
+    "cross_track_max_m": 1.109,
+    "backup_share": 0.0,
+    "agent_fps": 27.1,
+    "loop_fps": 15.3,
+    "simulator_retries": 1
+  }
+}

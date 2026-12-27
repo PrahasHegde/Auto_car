@@ -10,6 +10,24 @@ tested in another that it had never driven in (Town02).
 
 ## Results
 
+The project was tested twice, each time on 50 routes that the car had never driven. Version 2 fixes
+problems found in the first test.
+
+| | Version 1 | Version 2 |
+|---|---|---|
+| Routes completed | 47 of 50 | 48 of 50 |
+| Completed with no collision or red-light violation | 43 of 50 | 43 of 50 |
+| Collisions | 4 in 19.0 km | 4 in 19.6 km |
+| of these, with a pedestrian | 3 | 1 |
+| Red lights passed | 2 of 160 | 2 of 148 |
+| Emergency brakes from above 3 m/s | 28 (1.47 per km) | 12 (0.61 per km) |
+
+**Version 2 brakes hard about half as often. It is not measurably safer.** The number of collisions
+is the same, and both tests are too small to show a small difference. The routes also differ, so
+part of any difference can be luck.
+
+### Version 1
+
 50 seeded routes of about 400 m in Town02, with 20 vehicles and 30 pedestrians requested. The code
 and settings were frozen before the first run, and every run is counted.
 
@@ -56,7 +74,36 @@ All runs are in [evaluation_runs.csv](docs/results/evaluation_runs.csv).
 The car also **brakes too hard for nothing**. There were 28 emergency brakes from above 3 m/s. In five
 of the six that were checked by eye, the reason was a vehicle in the opposite lane.
 
-These were not fixed afterwards, because the score would then no longer come from an unseen test.
+These were not fixed before reporting, because the score would then no longer come from an unseen
+test. Version 2 fixes some of them and was tested on new routes.
+
+### Version 2
+
+The changes were made and tuned in Town01, then frozen. The test used seeds 850 to 899 in Town02.
+
+| | Clear | Rain | Night | All |
+|---|---|---|---|---|
+| Routes completed | 16 of 17 | 16 of 17 | 16 of 16 | 48 of 50 |
+| Completed with no collision or red-light violation | 16 of 17 | 13 of 17 | 14 of 16 | 43 of 50 |
+| Collisions per km (95% range) | 0.00 (0.00 to 0.56) | 0.45 (0.09 to 1.31) | 0.16 (0.00 to 0.88) | 0.20 (0.06 to 0.52) |
+| Red-light violations / red lights met | 0 / 59 | 1 / 43 | 1 / 46 | 2 / 148 |
+
+![Four failures of version 2](docs/images/evaluation_failures_v2.jpg)
+
+| Failure | Run | Cause, from the video and log |
+|---|---|---|
+| Waited at a green light until time ran out | 859 | **Caused by a version 2 fix.** A new check looks at which lamp is lit. At sunset, the beige house behind the light counted as a yellow lamp (A) |
+| Hit a car that crossed from the right | 863 | The car was detected (B), but the planner predicts sideways movement only for pedestrians |
+| Hit a pedestrian while turning right | 863 | The pedestrian was seen only briefly, at the edge of the picture |
+| Touched a standing bus at 0.4 m/s | 854 | The decision kept switching between "blocked" and "free", and the car crept forward each time (C) |
+| Hit a car while turning left | 897 | The other car was never in the picture before the impact |
+| Passed a red light | 870 | A turning van slowed the car near a yellow light. It could have stopped, but had already decided to drive on (D) |
+| Passed a red light | 890 | The car waited for pedestrians where it could not see the light, then trusted the old green |
+| Got stuck | 872 | A bus and a pickup blocked the road ahead |
+
+Three drives were interrupted from outside and started again: seeds 887 and 889 because the laptop ran
+out of memory, and 890 because the program running the test was closed. No drive was repeated because
+of how the car drove. All runs are in [v2/evaluation_runs.csv](docs/results/v2/evaluation_runs.csv).
 
 ### Each part on its own (Town02 pictures)
 
@@ -104,8 +151,8 @@ flowchart LR
 
 ## Limitations
 
-- **It is not safe.** It hit three pedestrians in 19 km.
-- **50 runs are a small sample.** The true collision rate could be between 0.06 and 0.54 per km.
+- **It is not safe.** In 38.6 km over both tests it had 8 collisions, 4 of them with pedestrians.
+- **50 runs are a small sample.** For version 2 the true collision rate could be between 0.06 and 0.52 per km.
 - **Simulation only.** Both towns share the same style, cars and textures. This shows that the
   system handles new streets, not that it would work on real roads.
 - **Not shown to be real-time.** The simulator waits for our code, which hides delays.
@@ -148,10 +195,10 @@ Drive, and repeat the test:
 & $py scripts\start_carla.py --town Town02
 & $py scripts\drive.py --town Town02 --seed 800 --show   # watch one route; q stops it
 & $py scripts\evaluate_driving.py                        # all runs that are not in the CSV yet
-& $py scripts\report_driving.py                          # rebuild tables and plots from the CSV
+& $py scripts\report_driving.py --csv docs\results\v2\evaluation_runs.csv
 ```
 
-To repeat the test from the start, first move `docs\results\evaluation_runs.csv` somewhere else.
+To repeat the test from the start, first give it a new `name` in `configs\evaluation.yaml`.
 The same seed gives the same route and the same settings, but traffic can vary slightly.
 
 ## Project layout

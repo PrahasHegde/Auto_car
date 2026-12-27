@@ -99,6 +99,14 @@ second over 5,000 steps. About 1.7 GB of VRAM is left for both models.
 - Found while filming the demo (not one of the 50 runs): the car stopped, pulled away on yellow and
   entered the junction on red. Add this to the list for version 2.
 
+### Update after version 2 (2026-12-27)
+
+- 50 new runs in Town02 (seeds 850-899): 48 completed, 19.6 km, 4 collisions, 2 of 148 red lights passed.
+- 43 of 50 had no collision or red-light violation, the same as version 1. Hard brakes fell from 28 to 12.
+- One failure (859) was caused by a version 2 fix: the lamp check takes a sunlit house for a yellow lamp.
+- Causes are in the README and the guide. They were not fixed, so the result stays an unseen test.
+- Seeds 850-899 in Town02 and 900-915 in Town01 are now used.
+
 ## 3. Decisions (approved)
 
 | # | Decision | Recommendation | Why |
