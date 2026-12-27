@@ -208,6 +208,8 @@ class DrivingAgent:
             return points
         outer = points[0] if abs(self._on_route(points[0])[1]) > abs(self._on_route(points[-1])[1]) \
             else points[-1]
+        if t.last.box[0] <= 2:
+            return outer[None]  # cut by the picture: we are passing it, and see mostly its side
         return points[np.linalg.norm(points - outer, axis=1) <= self.cfg.path.oncoming_width_m]
 
     def _find_lead(self, tracks: list[Track], obs: Observation, sweep: Sweep, mask: np.ndarray
@@ -232,10 +234,10 @@ class DrivingAgent:
             heading = self.route.heading_at(min(max(along, 0.0), self.route.length))
             v_along = velocity[0] * math.cos(heading) + velocity[1] * math.sin(heading)
             beside = False
-            if not walker:
+            if not walker and not t.last.in_front:  # the middle of the picture is never "beside"
                 ends = [self._on_route(p) for p in t.outline(2)]
                 beside = (trusted and v_along < -cfg.path.oncoming_mps) or (
-                    min(side for _, side in ends) < -cfg.path.other_lane_m
+                    (min(side for _, side in ends) < -cfg.path.other_lane_m or t.last.box[0] <= 2)
                     and self._lane_free_beyond(min(a for a, _ in ends), obs, mask))
             outline = self._outline(t, beside)
             free = cfg.car.half_width_m + cfg.path.margin_m

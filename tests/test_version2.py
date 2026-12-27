@@ -134,10 +134,11 @@ def test_no_braking_for_a_truck_standing_in_the_other_lane():
     objects, speed, x, states = FakeObjects([]), 8.0, 5.0, []
     points = np.stack([np.arange(0, 200.0), np.zeros(200)], 1)
     agent = DrivingAgent(Route(points, np.zeros(200, bool)), CAMERA, CFG, CONTROL, DT, FakeLane(), objects)
-    for _ in range(70):
+    for _ in range(77):  # until we are right beside it
         z = 40 - x - 1.5
         left, right = 320 - 320 * 5.45 / z, 320 - 320 * 2.55 / (z + 8.5)
-        objects.found = [Detection(0, 0.9, (max(left, 0.0), 60.0, right, 180 + 320 * 1.6 / z))]
+        objects.found = [Detection(0, 0.9, (max(left, 0.0), 60.0, right,
+                                          min(360.0, 180 + 320 * 1.6 / z)))]
         obs = Observation(np.zeros((360, 640, 3), np.uint8), Pose(x, 0, 0), 0.0, speed)
         states.append(agent.step(obs)[1].decision.state)
         x += speed * DT
