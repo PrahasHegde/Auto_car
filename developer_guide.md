@@ -17,7 +17,7 @@ results are added as each phase is built.
 | 2 | Lanes | Done |
 | 3 | Objects | Done |
 | 4 | Control | Done |
-| 5 | Integration | Not started |
+| 5 | Integration | Done |
 | 6 | Evaluation | Not started |
 
 Numbers in worked examples below are calculations for teaching. They are not results.
@@ -898,6 +898,132 @@ each bend, so that the car can brake in time. The same step makes it stop at the
 - An even shorter look-ahead or higher gain scored a little better here. We did not use them,
   because camera lanes are noisy and a very short look-ahead makes a car twitch.
 
+### Phase 5: Integration
+
+**Purpose:** connect everything. One camera picture goes in; steering, throttle and brake come out.
+
+| File | Job |
+|---|---|
+| `configs/driving.yaml` | Every distance, limit and margin used while driving |
+| `src/perception/distance.py` | Picture row to metres |
+| `src/perception/lane_path.py` | Lane mask to centre points in metres |
+| `src/perception/tracking.py` | Follows objects over time and estimates their speed |
+| `src/planning/lights.py` | Picks the light for our lane and remembers its colour |
+| `src/planning/behavior.py` | The state machine |
+| `src/planning/agent.py` | The agent, which joins all the parts |
+| `src/sim/drive.py` | Runs the agent in CARLA and scores it |
+| `src/evaluation/overlay.py` | The live debug picture |
+| `scripts/drive.py` | Drives random routes with traffic |
+| `scripts/run_scenarios.py` | Stages four dangerous moments |
+
+```powershell
+& $py scripts\start_carla.py --town Town01
+& $py scripts\drive.py --routes 1 --seed 700 --show          # watch it live; q stops it
+& $py scripts\run_scenarios.py --video                       # staged dangers
+```
+
+![The four states](docs/images/driving_states.jpg)
+
+The green area is the lane that the network found, and the dot is the point the car steers to.
+The thick box is the object that the car is reacting to.
+
+#### Results in Town01
+
+Eight random routes that were not used for tuning, one in each weather, with 30 cars and 50
+pedestrians requested:
+
+| Measure | Result |
+|---|---|
+| Routes completed | 8 of 8 |
+| Distance | 3.2 km |
+| Collisions | 0 |
+| Red lights obeyed | 17 of 17 |
+| Sideways distance from the route | 0.05 m on average, 0.97 m at worst |
+| Steering source while moving | 80% camera lane, 20% route (in and near junctions) |
+
+Eight routes are too few to say how often the car crashes. **In the eight routes before these, it
+hit a bus.** The story is below. Town01 is also the training town. Phase 6 measures the real result
+in Town02 over many more routes.
+
+The four staged tests all passed:
+
+| Staged moment | What the car did |
+|---|---|
+| The car ahead stops at once | Stopped about 4 m behind it |
+| A pedestrian walks out 25 m ahead | Slowed and stopped, 3.2 m away at the closest while moving |
+| A pedestrian runs out 14 m ahead | Emergency brake, 2.1 m away at the closest while moving |
+| Red light, then green | Waited 10 m before the junction, then drove on |
+
+#### How good are the distances?
+
+Median error, in the eight routes:
+
+| True distance | Vehicles | Pedestrians |
+|---|---|---|
+| 0-10 m | 0.3 m | 0.5 m |
+| 10-20 m | 0.4 m | 1.2 m |
+| 20-30 m | 0.7 m | 2.0 m |
+| 30-45 m | 1.1 m | 3.2 m |
+
+- The box of a car ends at its tyres, which touch the road about 0.7 m inside the bumper. We
+  subtract that.
+- Pedestrians look too far away. Most of them stand on the pavement, which is higher than the road,
+  and our formula assumes that everything stands on the road. This error should be much smaller
+  for a pedestrian who is on the road.
+
+#### Speed
+
+Both networks and the planning together ran at about 33 pictures per second with CARLA open. Later
+it was about 18, while Windows was in its "Silent" power mode, which is the likely cause. The
+simulator needs 20 for real time, and the whole loop with CARLA ran at 9 to 17. CARLA waits for our
+code, so driving is not affected, but **we do not claim real-time driving**.
+
+#### Decisions worth explaining
+
+- **The agent cannot cheat.** It only receives an `Observation`: picture, position, pitch and speed.
+  A test fails if the driving code imports CARLA.
+- **Stopping 10 m early.** In these towns the light stands at the near side of the junction. In our
+  check, a car 4.5 m before the junction could not see any of the 36 red lights. So the car waits
+  where the light is still in the picture.
+- **Which light is ours?** All lights are about 1.25 m tall, so the height of the box gives the
+  distance. The light must then stand near the junction entry and to the right of our lane.
+- **Red is remembered** until another colour is seen. Forgetting it would be dangerous.
+- **A walker's path is predicted** for the time that the whole car needs to pass, not only its front.
+- **If the camera loses the lane**, the car uses the last lane that it saw and slows down. After 8 m
+  it uses the route and slows further. This is logged as `backup`, and it did not happen in the
+  eight routes.
+
+#### Debugging story: the bus
+
+A bus stood across a junction while our car turned. The car braked late, stopped just before it,
+and then drove into it at about 8 km/h. There were two causes:
+
+1. Every object was treated as at most 2.4 m wide around its centre. The centre of the bus was
+   outside our path, but its rear was not. **Fix:** check the whole visible width.
+2. Close up, the bus filled the picture and the detector no longer recognised it. After 0.6 s the
+   car forgot it. **Fix:** remember a large object right in front for 4 s.
+
+Each cause now has its own test.
+
+#### More lessons
+
+- **The near miss that looked like a pass.** In the first staged test, the car passed 25 cm from a
+  pedestrian without reacting. The test only checked for collisions, so it said "passed". It now
+  also demands 1 m of space. A weak test is worse than none, because it gives false confidence.
+- **Drifting in bends.** With one lane edge outside the picture, the centre is measured from the
+  other edge. We measured straight sideways instead of at right angles to the edge. Correcting it
+  reduced the drift in one bend from 0.97 m to 0.61 m.
+- **Braking for passing cars.** When a passing car leaves the picture, its box is cut off and seems
+  to move into our lane. Most of these false alarms are fixed. One remained in the eight routes, for
+  a truck.
+
+#### Known weak points
+
+- The car can still be almost 1 m off the route in sharp bends.
+- A false emergency brake could surprise a driver behind us.
+- An object that the detector misses is not seen at all. There is no second sensor.
+- The car does not check for cross traffic. It trusts its green light.
+
 ## 12. Questions to test yourself
 
 1. Why does a one-pixel error matter more at 40 m than at 20 m?
@@ -910,6 +1036,9 @@ each bend, so that the car can brake in time. The same step makes it stop at the
 8. Why does replaying the same seed help when hunting a crash?
 9. What does the fixed-shape method teach us about the IoU scores?
 10. When is it acceptable to change test labels after seeing a result?
+11. Why does the car wait 10 m before the junction and not at its edge?
+12. Why did the car hit the bus although it had already braked for it?
+13. Why can a test that passes still be a bad test?
 
 If you can answer these in your own words, you can explain the core of this project
 in an interview.

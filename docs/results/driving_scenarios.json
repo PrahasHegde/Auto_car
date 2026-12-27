@@ -1,0 +1,51 @@
+[
+  {
+    "scenario": "lead_stops",
+    "outcome": "completed",
+    "collisions": [],
+    "red_violations": [],
+    "states": {
+      "FOLLOW": 0.551,
+      "CRUISE": 0.449
+    },
+    "lowest_speed_after_5s_mps": 0.0,
+    "closest_gap_while_moving_m": 4.05
+  },
+  {
+    "scenario": "walker_early",
+    "outcome": "completed",
+    "collisions": [],
+    "red_violations": [],
+    "states": {
+      "CRUISE": 0.8721,
+      "FOLLOW": 0.1279
+    },
+    "lowest_speed_after_5s_mps": 0.0,
+    "closest_gap_while_moving_m": 3.23
+  },
+  {
+    "scenario": "walker_late",
+    "outcome": "completed",
+    "collisions": [],
+    "red_violations": [],
+    "states": {
+      "CRUISE": 0.9162,
+      "EMERGENCY_BRAKE": 0.0429,
+      "FOLLOW": 0.0409
+    },
+    "lowest_speed_after_5s_mps": 0.0,
+    "closest_gap_while_moving_m": 2.11
+  },
+  {
+    "scenario": "red_light",
+    "outcome": "completed",
+    "collisions": [],
+    "red_violations": [],
+    "states": {
+      "CRUISE": 0.6746,
+      "STOP": 0.3254
+    },
+    "lowest_speed_after_5s_mps": 0.0,
+    "waited_m_before_junction": 10.2
+  }
+]

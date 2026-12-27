@@ -1,0 +1,698 @@
+{
+  "distance_error_all": {
+    "vehicle": {
+      "0-10 m": {
+        "count": 376,
+        "median_abs_m": 0.29,
+        "p90_abs_m": 0.51,
+        "bias_m": 0.11
+      },
+      "10-20 m": {
+        "count": 192,
+        "median_abs_m": 0.37,
+        "p90_abs_m": 0.98,
+        "bias_m": -0.01
+      },
+      "20-30 m": {
+        "count": 243,
+        "median_abs_m": 0.67,
+        "p90_abs_m": 2.25,
+        "bias_m": 0.1
+      },
+      "30-45 m": {
+        "count": 232,
+        "median_abs_m": 1.07,
+        "p90_abs_m": 2.17,
+        "bias_m": -0.03
+      }
+    },
+    "walker": {
+      "0-10 m": {
+        "count": 79,
+        "median_abs_m": 0.48,
+        "p90_abs_m": 0.8,
+        "bias_m": 0.48
+      },
+      "10-20 m": {
+        "count": 113,
+        "median_abs_m": 1.16,
+        "p90_abs_m": 2.23,
+        "bias_m": 1.16
+      },
+      "20-30 m": {
+        "count": 104,
+        "median_abs_m": 2.02,
+        "p90_abs_m": 3.44,
+        "bias_m": 2.02
+      },
+      "30-45 m": {
+        "count": 147,
+        "median_abs_m": 3.18,
+        "p90_abs_m": 12.17,
+        "bias_m": 3.18
+      }
+    }
+  },
+  "routes": [
+    {
+      "seed": 700,
+      "town": "Town01",
+      "weather": "clear_day",
+      "vehicles": 30,
+      "walkers": 50,
+      "outcome": "completed",
+      "completion": 1.0,
+      "driven_m": 400.2,
+      "sim_time_s": 81.8,
+      "collisions": [],
+      "red_lights_met": 1,
+      "red_violations": [],
+      "states": {
+        "CRUISE": 0.651,
+        "STOP": 0.3423,
+        "FOLLOW": 0.0067
+      },
+      "steer_source": {
+        "lane": 0.9548,
+        "junction": 0.0452
+      },
+      "cross_track_mean_m": 0.038,
+      "cross_track_max_m": 0.57,
+      "agent_fps": 15.7,
+      "loop_fps": 8.6,
+      "distance_error": {
+        "vehicle": {
+          "0-10 m": {
+            "count": 7,
+            "median_abs_m": 0.23,
+            "p90_abs_m": 0.44,
+            "bias_m": -0.23
+          },
+          "10-20 m": {
+            "count": 14,
+            "median_abs_m": 0.42,
+            "p90_abs_m": 1.54,
+            "bias_m": -0.38
+          },
+          "20-30 m": {
+            "count": 13,
+            "median_abs_m": 0.32,
+            "p90_abs_m": 0.93,
+            "bias_m": 0.14
+          },
+          "30-45 m": {
+            "count": 28,
+            "median_abs_m": 1.34,
+            "p90_abs_m": 1.88,
+            "bias_m": -1.34
+          }
+        },
+        "walker": {
+          "0-10 m": {
+            "count": 3,
+            "median_abs_m": 0.75,
+            "p90_abs_m": 0.98,
+            "bias_m": 0.75
+          },
+          "10-20 m": {
+            "count": 15,
+            "median_abs_m": 1.16,
+            "p90_abs_m": 1.46,
+            "bias_m": 1.16
+          },
+          "20-30 m": {
+            "count": 14,
+            "median_abs_m": 1.7,
+            "p90_abs_m": 5.09,
+            "bias_m": 1.7
+          },
+          "30-45 m": {
+            "count": 10,
+            "median_abs_m": 5.33,
+            "p90_abs_m": 8.88,
+            "bias_m": 5.33
+          }
+        }
+      }
+    },
+    {
+      "seed": 701,
+      "town": "Town01",
+      "weather": "clear_sunset",
+      "vehicles": 30,
+      "walkers": 50,
+      "outcome": "completed",
+      "completion": 1.0,
+      "driven_m": 390.7,
+      "sim_time_s": 67.8,
+      "collisions": [],
+      "red_lights_met": 1,
+      "red_violations": [],
+      "states": {
+        "CRUISE": 0.8019,
+        "STOP": 0.1981
+      },
+      "steer_source": {
+        "lane": 0.9271,
+        "junction": 0.0729
+      },
+      "cross_track_mean_m": 0.091,
+      "cross_track_max_m": 0.969,
+      "agent_fps": 18.2,
+      "loop_fps": 9.0,
+      "distance_error": {
+        "vehicle": {
+          "0-10 m": {
+            "count": 5,
+            "median_abs_m": 0.21,
+            "p90_abs_m": 0.41,
+            "bias_m": 0.19
+          },
+          "10-20 m": {
+            "count": 5,
+            "median_abs_m": 0.24,
+            "p90_abs_m": 0.5,
+            "bias_m": 0.15
+          },
+          "20-30 m": {
+            "count": 3,
+            "median_abs_m": 0.24,
+            "p90_abs_m": 0.43,
+            "bias_m": -0.24
+          }
+        },
+        "walker": {
+          "0-10 m": {
+            "count": 2,
+            "median_abs_m": 0.53,
+            "p90_abs_m": 0.57,
+            "bias_m": 0.53
+          },
+          "10-20 m": {
+            "count": 8,
+            "median_abs_m": 1.24,
+            "p90_abs_m": 1.63,
+            "bias_m": 1.24
+          },
+          "20-30 m": {
+            "count": 8,
+            "median_abs_m": 1.48,
+            "p90_abs_m": 2.38,
+            "bias_m": 1.48
+          },
+          "30-45 m": {
+            "count": 10,
+            "median_abs_m": 1.8,
+            "p90_abs_m": 4.5,
+            "bias_m": 1.36
+          }
+        }
+      }
+    },
+    {
+      "seed": 702,
+      "town": "Town01",
+      "weather": "cloudy_day",
+      "vehicles": 30,
+      "walkers": 50,
+      "outcome": "completed",
+      "completion": 1.0,
+      "driven_m": 400.1,
+      "sim_time_s": 113.0,
+      "collisions": [],
+      "red_lights_met": 2,
+      "red_violations": [],
+      "states": {
+        "CRUISE": 0.4533,
+        "STOP": 0.3114,
+        "FOLLOW": 0.2353
+      },
+      "steer_source": {
+        "lane": 0.9345,
+        "junction": 0.0655
+      },
+      "cross_track_mean_m": 0.034,
+      "cross_track_max_m": 0.578,
+      "agent_fps": 17.8,
+      "loop_fps": 9.3,
+      "distance_error": {
+        "vehicle": {
+          "0-10 m": {
+            "count": 55,
+            "median_abs_m": 0.27,
+            "p90_abs_m": 0.3,
+            "bias_m": 0.27
+          },
+          "10-20 m": {
+            "count": 19,
+            "median_abs_m": 0.24,
+            "p90_abs_m": 0.46,
+            "bias_m": 0.14
+          },
+          "20-30 m": {
+            "count": 11,
+            "median_abs_m": 0.51,
+            "p90_abs_m": 0.91,
+            "bias_m": 0.51
+          },
+          "30-45 m": {
+            "count": 56,
+            "median_abs_m": 1.09,
+            "p90_abs_m": 1.31,
+            "bias_m": -1.09
+          }
+        },
+        "walker": {
+          "0-10 m": {
+            "count": 17,
+            "median_abs_m": 0.64,
+            "p90_abs_m": 0.88,
+            "bias_m": 0.64
+          },
+          "10-20 m": {
+            "count": 30,
+            "median_abs_m": 1.09,
+            "p90_abs_m": 1.42,
+            "bias_m": 1.09
+          },
+          "20-30 m": {
+            "count": 11,
+            "median_abs_m": 1.91,
+            "p90_abs_m": 2.43,
+            "bias_m": 1.91
+          },
+          "30-45 m": {
+            "count": 38,
+            "median_abs_m": 5.23,
+            "p90_abs_m": 15.35,
+            "bias_m": 5.23
+          }
+        }
+      }
+    },
+    {
+      "seed": 703,
+      "town": "Town01",
+      "weather": "wet_day",
+      "vehicles": 30,
+      "walkers": 50,
+      "outcome": "completed",
+      "completion": 1.0,
+      "driven_m": 403.3,
+      "sim_time_s": 105.8,
+      "collisions": [],
+      "red_lights_met": 1,
+      "red_violations": [],
+      "states": {
+        "CRUISE": 0.5031,
+        "STOP": 0.3231,
+        "FOLLOW": 0.163,
+        "EMERGENCY_BRAKE": 0.0109
+      },
+      "steer_source": {
+        "lane": 0.8838,
+        "junction": 0.1162
+      },
+      "cross_track_mean_m": 0.044,
+      "cross_track_max_m": 0.214,
+      "agent_fps": 17.9,
+      "loop_fps": 9.0,
+      "distance_error": {
+        "vehicle": {
+          "0-10 m": {
+            "count": 23,
+            "median_abs_m": 0.81,
+            "p90_abs_m": 1.04,
+            "bias_m": 0.81
+          },
+          "10-20 m": {
+            "count": 16,
+            "median_abs_m": 0.73,
+            "p90_abs_m": 1.08,
+            "bias_m": 0.73
+          },
+          "20-30 m": {
+            "count": 32,
+            "median_abs_m": 0.69,
+            "p90_abs_m": 1.17,
+            "bias_m": -0.25
+          },
+          "30-45 m": {
+            "count": 28,
+            "median_abs_m": 1.03,
+            "p90_abs_m": 2.38,
+            "bias_m": 1.01
+          }
+        },
+        "walker": {
+          "0-10 m": {
+            "count": 31,
+            "median_abs_m": 0.29,
+            "p90_abs_m": 0.63,
+            "bias_m": 0.29
+          },
+          "10-20 m": {
+            "count": 17,
+            "median_abs_m": 1.11,
+            "p90_abs_m": 1.63,
+            "bias_m": 1.11
+          },
+          "20-30 m": {
+            "count": 18,
+            "median_abs_m": 2.1,
+            "p90_abs_m": 3.15,
+            "bias_m": 2.1
+          },
+          "30-45 m": {
+            "count": 33,
+            "median_abs_m": 2.52,
+            "p90_abs_m": 6.68,
+            "bias_m": 2.52
+          }
+        }
+      }
+    },
+    {
+      "seed": 704,
+      "town": "Town01",
+      "weather": "rain_day",
+      "vehicles": 30,
+      "walkers": 50,
+      "outcome": "completed",
+      "completion": 1.0,
+      "driven_m": 403.3,
+      "sim_time_s": 86.7,
+      "collisions": [],
+      "red_lights_met": 1,
+      "red_violations": [],
+      "states": {
+        "CRUISE": 0.6524,
+        "STOP": 0.3476
+      },
+      "steer_source": {
+        "lane": 0.9395,
+        "junction": 0.0605
+      },
+      "cross_track_mean_m": 0.063,
+      "cross_track_max_m": 0.67,
+      "agent_fps": 18.1,
+      "loop_fps": 8.7,
+      "distance_error": {
+        "vehicle": {
+          "0-10 m": {
+            "count": 2,
+            "median_abs_m": 0.12,
+            "p90_abs_m": 0.17,
+            "bias_m": 0.06
+          },
+          "10-20 m": {
+            "count": 12,
+            "median_abs_m": 0.28,
+            "p90_abs_m": 0.63,
+            "bias_m": -0.1
+          },
+          "20-30 m": {
+            "count": 8,
+            "median_abs_m": 0.96,
+            "p90_abs_m": 1.4,
+            "bias_m": 0.96
+          },
+          "30-45 m": {
+            "count": 8,
+            "median_abs_m": 0.8,
+            "p90_abs_m": 1.92,
+            "bias_m": 0.69
+          }
+        },
+        "walker": {
+          "0-10 m": {
+            "count": 3,
+            "median_abs_m": 0.57,
+            "p90_abs_m": 0.86,
+            "bias_m": 0.57
+          },
+          "10-20 m": {
+            "count": 11,
+            "median_abs_m": 1.14,
+            "p90_abs_m": 2.29,
+            "bias_m": 1.14
+          },
+          "20-30 m": {
+            "count": 4,
+            "median_abs_m": 0.76,
+            "p90_abs_m": 1.25,
+            "bias_m": 0.76
+          },
+          "30-45 m": {
+            "count": 10,
+            "median_abs_m": 1.99,
+            "p90_abs_m": 6.49,
+            "bias_m": 1.99
+          }
+        }
+      }
+    },
+    {
+      "seed": 705,
+      "town": "Town01",
+      "weather": "rain_sunset",
+      "vehicles": 30,
+      "walkers": 50,
+      "outcome": "completed",
+      "completion": 1.0,
+      "driven_m": 390.7,
+      "sim_time_s": 202.3,
+      "collisions": [],
+      "red_lights_met": 5,
+      "red_violations": [],
+      "states": {
+        "STOP": 0.7047,
+        "CRUISE": 0.2953
+      },
+      "steer_source": {
+        "lane": 0.8634,
+        "junction": 0.1366
+      },
+      "cross_track_mean_m": 0.039,
+      "cross_track_max_m": 0.395,
+      "agent_fps": 18.1,
+      "loop_fps": 8.8,
+      "distance_error": {
+        "vehicle": {
+          "0-10 m": {
+            "count": 15,
+            "median_abs_m": 0.34,
+            "p90_abs_m": 0.78,
+            "bias_m": 0.32
+          },
+          "10-20 m": {
+            "count": 30,
+            "median_abs_m": 0.37,
+            "p90_abs_m": 0.69,
+            "bias_m": -0.29
+          },
+          "20-30 m": {
+            "count": 24,
+            "median_abs_m": 0.57,
+            "p90_abs_m": 0.94,
+            "bias_m": -0.39
+          },
+          "30-45 m": {
+            "count": 49,
+            "median_abs_m": 1.05,
+            "p90_abs_m": 1.08,
+            "bias_m": -0.02
+          }
+        },
+        "walker": {
+          "0-10 m": {
+            "count": 6,
+            "median_abs_m": 0.49,
+            "p90_abs_m": 1.06,
+            "bias_m": 0.49
+          },
+          "10-20 m": {
+            "count": 8,
+            "median_abs_m": 1.16,
+            "p90_abs_m": 1.94,
+            "bias_m": 1.16
+          },
+          "20-30 m": {
+            "count": 33,
+            "median_abs_m": 2.2,
+            "p90_abs_m": 3.06,
+            "bias_m": 2.2
+          },
+          "30-45 m": {
+            "count": 11,
+            "median_abs_m": 3.87,
+            "p90_abs_m": 5.57,
+            "bias_m": 3.87
+          }
+        }
+      }
+    },
+    {
+      "seed": 706,
+      "town": "Town01",
+      "weather": "clear_night",
+      "vehicles": 30,
+      "walkers": 50,
+      "outcome": "completed",
+      "completion": 1.0,
+      "driven_m": 403.3,
+      "sim_time_s": 136.9,
+      "collisions": [],
+      "red_lights_met": 1,
+      "red_violations": [],
+      "states": {
+        "FOLLOW": 0.6488,
+        "CRUISE": 0.3472,
+        "STOP": 0.004
+      },
+      "steer_source": {
+        "lane": 0.5549,
+        "junction": 0.4451
+      },
+      "cross_track_mean_m": 0.038,
+      "cross_track_max_m": 0.185,
+      "agent_fps": 17.6,
+      "loop_fps": 9.1,
+      "distance_error": {
+        "vehicle": {
+          "0-10 m": {
+            "count": 172,
+            "median_abs_m": 0.32,
+            "p90_abs_m": 0.51,
+            "bias_m": -0.31
+          },
+          "10-20 m": {
+            "count": 62,
+            "median_abs_m": 0.41,
+            "p90_abs_m": 0.94,
+            "bias_m": -0.13
+          },
+          "20-30 m": {
+            "count": 98,
+            "median_abs_m": 0.97,
+            "p90_abs_m": 2.47,
+            "bias_m": 0.96
+          },
+          "30-45 m": {
+            "count": 48,
+            "median_abs_m": 0.99,
+            "p90_abs_m": 2.35,
+            "bias_m": 0.89
+          }
+        },
+        "walker": {
+          "0-10 m": {
+            "count": 15,
+            "median_abs_m": 0.23,
+            "p90_abs_m": 0.65,
+            "bias_m": 0.23
+          },
+          "10-20 m": {
+            "count": 16,
+            "median_abs_m": 1.46,
+            "p90_abs_m": 7.71,
+            "bias_m": 1.46
+          },
+          "20-30 m": {
+            "count": 4,
+            "median_abs_m": 3.22,
+            "p90_abs_m": 4.41,
+            "bias_m": 3.22
+          },
+          "30-45 m": {
+            "count": 27,
+            "median_abs_m": 4.5,
+            "p90_abs_m": 16.59,
+            "bias_m": 4.5
+          }
+        }
+      }
+    },
+    {
+      "seed": 707,
+      "town": "Town01",
+      "weather": "rain_night",
+      "vehicles": 30,
+      "walkers": 50,
+      "outcome": "completed",
+      "completion": 1.0,
+      "driven_m": 384.5,
+      "sim_time_s": 160.0,
+      "collisions": [],
+      "red_lights_met": 5,
+      "red_violations": [],
+      "states": {
+        "STOP": 0.4036,
+        "CRUISE": 0.3037,
+        "FOLLOW": 0.2927
+      },
+      "steer_source": {
+        "lane": 0.8351,
+        "junction": 0.1649
+      },
+      "cross_track_mean_m": 0.052,
+      "cross_track_max_m": 0.514,
+      "agent_fps": 17.8,
+      "loop_fps": 8.6,
+      "distance_error": {
+        "vehicle": {
+          "0-10 m": {
+            "count": 97,
+            "median_abs_m": 0.24,
+            "p90_abs_m": 0.33,
+            "bias_m": 0.24
+          },
+          "10-20 m": {
+            "count": 34,
+            "median_abs_m": 0.34,
+            "p90_abs_m": 1.33,
+            "bias_m": 0.1
+          },
+          "20-30 m": {
+            "count": 54,
+            "median_abs_m": 0.71,
+            "p90_abs_m": 1.85,
+            "bias_m": -0.29
+          },
+          "30-45 m": {
+            "count": 15,
+            "median_abs_m": 1.33,
+            "p90_abs_m": 5.68,
+            "bias_m": 0.73
+          }
+        },
+        "walker": {
+          "0-10 m": {
+            "count": 2,
+            "median_abs_m": 0.83,
+            "p90_abs_m": 1.06,
+            "bias_m": 0.83
+          },
+          "10-20 m": {
+            "count": 8,
+            "median_abs_m": 1.52,
+            "p90_abs_m": 2.1,
+            "bias_m": 1.52
+          },
+          "20-30 m": {
+            "count": 12,
+            "median_abs_m": 2.76,
+            "p90_abs_m": 10.57,
+            "bias_m": 2.76
+          },
+          "30-45 m": {
+            "count": 8,
+            "median_abs_m": 2.15,
+            "p90_abs_m": 10.95,
+            "bias_m": 2.15
+          }
+        }
+      }
+    }
+  ]
+}

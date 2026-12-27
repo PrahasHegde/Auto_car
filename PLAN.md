@@ -1,6 +1,6 @@
 # Project plan: camera-based self-driving in CARLA
 
-Status: plan and decisions D1-D4 approved. **Phases 0 to 4 are complete.** Phase 5 is approved.
+Status: plan and decisions D1-D4 approved. **Phases 0 to 5 are complete.** Phase 6 has not started.
 
 ## 1. Goal
 
@@ -78,6 +78,17 @@ second over 5,000 steps. About 1.7 GB of VRAM is left for both models.
 - Ten of ten routes in Town01 were completed with true route points. The mean sideways error was
   0.04 m and the worst was 0.50 m.
 - Routes come from our own seeded generator, so no extra libraries were needed.
+
+### Update after Phase 5 (2026-12-27)
+
+- Final check in Town01, one route per weather: 8 of 8 completed, 3.2 km, no collisions, 17 of 17
+  red lights obeyed. The four staged dangers passed. The set before it had one collision with a bus,
+  whose causes were fixed.
+- If the camera loses the lane for more than 8 m, the car follows the route slowly. This is logged as
+  `backup` and must be reported in Phase 6.
+- The car waits 10 m before the junction, because the light is out of view closer to it.
+- Speed depends on the Windows power mode. Note the mode with every FPS result in Phase 6.
+- Phase 6 must use new seeds in Town02, and no setting may change after its first run.
 
 ## 3. Decisions (approved)
 
@@ -192,7 +203,7 @@ updated `developer_guide.md`, a commit, and then a stop until you say "next phas
 | mAP50, mAP50-95 | Standard detection average precision, reported per class |
 | Route completion | Distance travelled along the route divided by route length |
 | Collisions per km | Total collisions divided by total km over all runs. Continuous contact counts once |
-| Red-light violation | The front of the car crosses the stop line while its light is red |
+| Red-light violation | The front of the car enters the junction while its light is red. The towns have no painted stop line, so the junction entry is the line |
 | FPS | Measured processing speed on this laptop, with and without CARLA running |
 
 **FPS and real time.** In synchronous mode the simulator waits for our code. The
