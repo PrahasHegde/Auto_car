@@ -96,6 +96,8 @@ second over 5,000 steps. About 1.7 GB of VRAM is left for both models.
 - `backup` steering was never used. The simulator never crashed.
 - Causes of the failures are in the README. They were not fixed, so the result stays an unseen test.
 - Seeds 800-849 in Town02 are now used. A second version needs new seeds and its own results.
+- Found while filming the demo (not one of the 50 runs): the car stopped, pulled away on yellow and
+  entered the junction on red. Add this to the list for version 2.
 
 ## 3. Decisions (approved)
 
@@ -245,5 +247,7 @@ stack handles a new road layout. It does not show that it would work on real roa
 | NumPy, pandas | BSD-3-Clause, with other permissive parts in NumPy | |
 | PyYAML, pytest | MIT | |
 | Matplotlib | PSF-style | |
+| Pillow | MIT-CMU | Text in the demo video. Already installed with Matplotlib |
+| FFmpeg | GPL build | Separate program, only used to write the demo video |
 
 Any later addition will be listed here before it is used.

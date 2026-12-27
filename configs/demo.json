@@ -1,0 +1,11 @@
+[
+  {"shot": "title", "scene": "sunset", "start": 62.5, "seconds": 3.5},
+  {"shot": "drive", "scene": "sunset", "start": 66.0, "end": 72.0, "title": "Keeps its lane", "detail": "Green is the lane found by the neural network"},
+  {"shot": "drive", "scene": "rain", "start": 34.5, "end": 60.5, "title": "Stops at red, goes at green", "detail": "The colour is read from the camera, here in rain", "fast": [38.0, 58.0, 20]},
+  {"shot": "drive", "scene": "walker", "start": 6.5, "end": 11.5, "title": "Brakes for a pedestrian", "detail": "A staged test: the person runs out 14 m ahead"},
+  {"shot": "drive", "scene": "night", "start": 52.0, "end": 56.0, "title": "Follows traffic at night", "detail": "It keeps its distance to the car in front"},
+  {"shot": "diagram", "seconds": 4.5},
+  {"shot": "results", "seconds": 4.5},
+  {"shot": "failures", "seconds": 3.5},
+  {"shot": "end", "seconds": 2.0}
+]

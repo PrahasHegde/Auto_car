@@ -1,58 +1,47 @@
-# Demo video: recording plan
+# Demo video
 
-Goal: a video of about two minutes that shows what the car does, how it works, and what it gets
-wrong. Most viewers decide in the first ten seconds, so driving comes first.
+The finished video is 40 seconds long, Full HD, 20 frames per second and has no sound:
 
-## Before you record
+- `C:\carla_av\runs\demo\demo.mp4`: best quality, 127 MB
+- `C:\carla_av\runs\demo\demo_small.mp4`: for uploading, 30 MB
 
-1. Close Chrome, WhatsApp and OneDrive. Plug the laptop in and choose Performance mode.
-2. You do not have to film the screen. Every drive of the final test is already saved, with the
-   overlay, as `C:\carla_av\runs\phase6\seed<number>\seed<number>.mp4`.
-3. Record the staged dangers again, so that they show the final version:
+| Time | Content |
+|---|---|
+| 0:00 | Title over the driving car |
+| 0:03 | Keeps its lane at sunset |
+| 0:09 | Stops at red and goes at green, in rain. The waiting part is 20x faster |
+| 0:16 | Brakes for a pedestrian. This one is staged |
+| 0:21 | Follows a car at night |
+| 0:25 | How it works |
+| 0:30 | Results of the final test |
+| 0:34 | Two failures from the test |
+| 0:38 | Credits |
+
+## Why it is sharper than the other videos
+
+The car sees 640x360 pictures, and the networks were trained on them, so that cannot simply be
+changed. Instead, the drive is recorded and then **replayed** in front of Full HD cameras. The boxes
+and the green lane are what the car really saw at that moment. The replayed car was never more than
+1 cm away from the original drive. The video says this in small print; keep that line.
+
+## Make it again
+
+Start CARLA with `--town Town02` first.
 
 ```powershell
 $py = "C:\carla_av\venv\Scripts\python.exe"
-& $py scripts\start_carla.py --town Town01
-& $py scripts\run_scenarios.py --video --out C:\carla_av\runs\demo
+& $py scripts\demo_drive.py                      # 1. drive and record
+& $py scripts\demo_render.py walker 6 12         # 2. film each scene: name, start, end in seconds
+& $py scripts\demo_render.py sunset 62 72.5
+& $py scripts\demo_render.py night 51.5 57
+& $py scripts\demo_render.py rain 34 61
+& $py scripts\demo_edit.py                       # 3. put it together; CARLA is not needed
 ```
 
-4. For one shot that shows CARLA and the overlay side by side, run the command below and record
-   the screen with **Windows + Shift + S** (choose video) or the Xbox Game Bar (**Windows + G**).
+The order and texts are in `configs/demo.json`. A new drive can differ slightly, so check the times.
 
-```powershell
-& $py scripts\drive.py --town Town01 --seed 700 --show
-```
+## When you publish it
 
-## Shots
-
-| Time | Picture | Say or write |
-|---|---|---|
-| 0:00-0:10 | `seed832`, from 0:50 to 1:00. Night, stopping at a red light | "This car drives itself with one camera." |
-| 0:10-0:20 | Title and the diagram from the README | "Camera in, steering and brakes out. Trained in one town, tested in another." |
-| 0:20-0:40 | `seed807`, from 0:35 to 1:05, faster in the waiting part. Rain, red then green | "Green is the lane it found. It reads the light from the camera and waits before the junction." |
-| 0:40-1:00 | Scenario `walker_late` | "A staged danger: a pedestrian runs out 14 metres ahead." |
-| 1:00-1:10 | Scenario `lead_stops` | "It keeps its distance when the car in front stops." |
-| 1:10-1:30 | Result charts from the README | "50 routes in a new town: 47 finished, 43 without any problem. 4 collisions in 19 km." |
-| 1:30-1:50 | `seed829`, from 1:22 to 1:31, then `seed818`, from 1:49 to 1:52 | "It also fails. Here it calls a red light green. Here it misjudges a pedestrian in a turn." |
-| 1:50-2:00 | GitHub address and credits | "Code, results and all failures are on GitHub." |
-
-Showing failures is deliberate. It proves that you measured honestly and understand the system,
-and interviewers will ask about it.
-
-## Rules
-
-- Write "CARLA simulator" on the screen near the start.
-- If you speed a clip up, write "2x" on it.
 - Do not say "real-time" or "safe". Neither was shown.
-- Say that the pedestrian and braking clips are staged and come from Town01, the training town.
-- Credit at the end: "Simulator and 3D assets: CARLA (assets CC-BY)."
-
-## Cutting without extra software
-
-FFmpeg is installed. This cuts 10 seconds, starting at 50 seconds:
-
-```powershell
-ffmpeg -ss 50 -i C:\carla_av\runs\phase6\seed832\seed832.mp4 -t 10 -c:v libx264 C:\carla_av\runs\clip1.mp4
-```
-
-Windows' own Clipchamp can join the clips and add text.
+- Keep the failures. They show that you measured honestly.
+- Keep the credit to the CARLA team.

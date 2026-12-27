@@ -171,7 +171,7 @@ More to read, in the [READ](READ) folder:
 |---|---|
 | [developer_guide.md](READ/developer_guide.md) | Every part of the project and the ideas behind it |
 | [CARLA.md](READ/CARLA.md) | CARLA from the beginning, with code examples |
-| [demo_script.md](READ/demo_script.md) | Plan for recording the demo video |
+| [demo_script.md](READ/demo_script.md) | What the demo video shows and how to make it |
 | [PLAN.md](READ/PLAN.md) | Phases, decisions and how each metric is defined |
 
 ## Licence and credits
