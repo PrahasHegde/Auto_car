@@ -4,8 +4,7 @@ Camera-based self-driving stack in CARLA, built as a resume project. Act as a
 senior autonomous-driving engineer and mentor. See `PLAN.md` for phases, open
 decisions and metric definitions.
 
-**Current state: plan and decisions D1-D4 approved. Phases 0 to 2 are complete, Phase 3 is in
-progress. On 2026-12-27 the user approved Phases 4 and 5 in advance: finish and report each phase,
+**Current state: plan and decisions D1-D4 approved. Phases 0 to 3 are complete. On 2026-12-27 the user approved Phases 4 and 5 in advance: finish and report each phase,
 then continue. Stop after Phase 5 and wait for "next phase" before starting Phase 6.**
 
 ## Environment
@@ -23,6 +22,9 @@ then continue. Stop after Phase 5 and wait for "next phase" before starting Phas
 - In Town02 the visible road is 0.22 m above the map height (0 in Town01). Use the height of
   the car, not of the waypoint, when projecting map points into the picture.
 - Lane weights: `C:\carla_av\weights\lane_lraspp.pt`. Report lane-centre error as well as IoU.
+- Object weights: `C:\carla_av\weights\objects_yolo11n.pt`. Riders are sometimes labelled as
+  pedestrians: brake for anything in the path, whatever its label.
+- OneDrive can use 6 GB of memory. Ask the user to keep it closed while training or driving.
 - Dataset: `C:\carla_av\data\v1`. Check it with `scripts/check_dataset.py`. For lanes, use
   only frames whose metadata says `lane_valid`.
 - Python 3.12 virtual environment: `C:\carla_av\venv\Scripts\python.exe`

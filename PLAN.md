@@ -1,6 +1,6 @@
 # Project plan: camera-based self-driving in CARLA
 
-Status: plan and decisions D1-D4 approved. **Phases 0 to 2 are complete.** Phase 3 has not started.
+Status: plan and decisions D1-D4 approved. **Phases 0 to 3 are complete.** Phases 4 and 5 are approved.
 
 ## 1. Goal
 
@@ -63,6 +63,15 @@ second over 5,000 steps. About 1.7 GB of VRAM is left for both models.
   map. The labels were fixed and Town02 was recorded again. Town01 was not affected.
 - For Phase 5: sharp bends are a weak point, and the network ends the lane 1 to 2 m early at
   some junctions.
+
+### Update after Phase 3 (2026-12-27)
+
+- On Town02, YOLO11n scored 0.838 mAP50 and 0.622 mAP50-95. No red light was reported as green.
+- It finds 98% of vehicles and 95% of pedestrians within 10 m, but far fewer beyond 30 m.
+- Riders are sometimes labelled as pedestrians, so Phase 5 must brake for **any** object in the
+  car's path, whatever its label.
+- The repository now has an AGPL-3.0 `LICENSE`, as decided in D3.
+- OneDrive grew to 6 GB of memory. Keep it closed while training or driving.
 
 ## 3. Decisions (approved)
 

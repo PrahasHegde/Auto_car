@@ -15,7 +15,7 @@ results are added as each phase is built.
 | 0 | Setup | Done |
 | 1 | Dataset | Done |
 | 2 | Lanes | Done |
-| 3 | Objects | Not started |
+| 3 | Objects | Done |
 | 4 | Control | Not started |
 | 5 | Integration | Not started |
 | 6 | Evaluation | Not started |
@@ -738,6 +738,101 @@ label stopped short of it.
 Changing test labels after seeing a score is risky, because it can become a way to improve
 results unfairly. It was justified here because the proof did not depend on the network, and
 the network was not changed between the two tests.
+
+### Phase 3: Objects
+
+**Purpose:** find vehicles, pedestrians and traffic lights, including the colour of the light.
+
+| File | Job |
+|---|---|
+| `configs/objects.yaml` | Settings for the model and for training |
+| `src/perception/object_detector.py` | Runs the trained YOLO11n on one picture |
+| `src/evaluation/objects.py` | Box overlap, and matching found boxes to true ones |
+| `scripts/train_objects.py` | Trains the detector. `--resume` continues an interrupted run |
+| `scripts/evaluate_objects.py` | mAP, recall by distance and weather, light colours, speed |
+| `scripts/package_dataset.py` | Makes a zip of the dataset for Google Colab |
+| `notebooks/train_objects_colab.ipynb` | Backup way to train. It has not been run in Colab |
+
+```powershell
+& $py scripts\evaluate_objects.py --split test   # needs no simulator
+& $py scripts\train_objects.py                   # optional, 1.5 to 2.5 hours; replaces the weights
+```
+
+#### Results on Town02, a town the detector never saw
+
+1,520 frames. Recall and precision are at the confidence limit used for driving, 0.25:
+
+| Class | mAP50 | mAP50-95 | Recall | Precision | Objects |
+|---|---|---|---|---|---|
+| Vehicle | 0.750 | 0.590 | 0.674 | 0.891 | 2,386 |
+| Pedestrian | 0.721 | 0.472 | 0.625 | 0.810 | 2,727 |
+| Red light | 0.936 | 0.716 | 0.895 | 0.947 | 382 |
+| Yellow light | 0.865 | 0.597 | 0.776 | 0.946 | 67 |
+| Green light | 0.920 | 0.736 | 0.892 | 0.963 | 232 |
+| **All** | **0.838** | **0.622** | | | |
+
+On Town01 validation, mAP50 was 0.909. As with lanes, the Town02 number is the honest one.
+
+**Recall** is the share of real objects that were found. **Precision** is the share of
+detections that were real. **mAP50** combines both over all confidence limits and accepts a
+box that overlaps the true one by at least half. **mAP50-95** also demands tighter boxes.
+
+#### Distance matters more than the average
+
+![Objects found at each distance](docs/results/objects_recall_test.png)
+
+Within 10 m the detector found 98% of vehicles, 95% of pedestrians and every traffic light.
+Beyond 30 m it misses many, because they are only a few pixels tall. In town the car needs the
+near ones most. The average hides this, so always ask *which* objects were missed.
+
+#### Light colours
+
+Of 382 red lights, 342 were reported red, 40 were not found, and **none was reported green**.
+One yellow light was reported green and one green light was reported red, both about 30 m away.
+
+| Speed, one picture at a time | FPS |
+|---|---|
+| GPU | 61 |
+| CPU | 26 |
+
+Measured with CARLA closed.
+
+#### How it was trained
+
+- We **fine-tuned** YOLO11n. It has 2.6 million parameters and already knew everyday photos, so
+  it only had to adapt to CARLA and to our five classes.
+- Pictures are enlarged to 960 pixels, which helps with small objects.
+- Training ran for 40 epochs on Town01. The last epoch was the best, so more epochs might help
+  slightly.
+- **Mosaic** joins four pictures into one, so that the network sees more variety.
+- The hue is changed only slightly, because hue is what separates a red light from a green one.
+
+#### What still goes wrong
+
+![Close objects that were missed](docs/images/objects_failures.jpg)
+
+Red boxes are missed objects closer than 15 m, and green boxes are detections.
+
+- **Riders:** a cyclist or motorcyclist is sometimes labelled "pedestrian". The person is seen,
+  but the label is wrong. So the driving code must brake for anything in its path, whatever the
+  label.
+- **Partly hidden people**, behind another person or a pole.
+- **Dark clothes at night.** Rainy night was the weakest weather, with 58% of objects found.
+- **Objects cut off by the edge of the picture.**
+- Very small objects have no label. If the detector finds one, it counts as a mistake, so the
+  real precision may be a little higher.
+
+#### Debugging story: training kept running out of memory
+
+Training was stopped five times by a guard that watches the memory. There were two causes:
+
+1. Ultralytics loads pictures in helper processes, and on Windows each one reserves more than
+   2 GB. It also starts twice as many for validation. We now load validation pictures in the
+   main process. One training helper was as fast as two.
+2. OneDrive slowly grew to 6 GB. After it was closed, training had enough room.
+
+Training resumed from epoch 16, so finished epochs were not lost. **Lesson:** measure which
+program uses the memory before changing the model.
 
 ## 12. Questions to test yourself
 
