@@ -97,7 +97,7 @@ def plot_runs(rows: list[dict], path: Path) -> None:
                    frameon=False, fontsize=8, loc="lower right", bbox_to_anchor=(1, 1))
     axes[1].plot(seeds, [r["agent_fps"] for r in rows], "o", color=BLUE, ms=6)
     axes[1].axhline(20, color=MUTED, lw=1, ls="--")
-    axes[1].text(seeds[0] - 0.5, 20.4, "needed for real time", color=MUTED, fontsize=8)
+    axes[1].text(seeds[-1] + 0.5, 20.6, "needed for real time", ha="right", color=MUTED, fontsize=8)
     axes[1].set_ylim(0, max(24, 1.1 * max(r["agent_fps"] for r in rows)))
     style(axes[1], "Agent speed, frames per second")
     axes[1].set_xlabel("Seed", color=MUTED)

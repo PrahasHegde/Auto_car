@@ -4,8 +4,8 @@ Camera-based self-driving stack in CARLA, built as a resume project. Act as a
 senior autonomous-driving engineer and mentor. See `READ/PLAN.md` for phases, open
 decisions and metric definitions.
 
-**Current state: plan and decisions D1-D4 approved. Phases 0 to 5 are complete. Wait for the user
-to say "next phase" before starting Phase 6.**
+**Current state: plan and decisions D1-D4 approved. All phases (0 to 6) are complete.
+Only start new work when the user asks.**
 
 ## Environment
 - Windows 11, Ryzen 7 6800H, 16 GB RAM, RTX 3050 Ti Laptop with 4 GB VRAM.
@@ -26,7 +26,8 @@ to say "next phase" before starting Phase 6.**
   pedestrians: brake for anything in the path, whatever its label.
 - OneDrive can use 6 GB of memory. Ask the user to keep it closed while training or driving.
 - Run only one simulator script at a time. `TrafficLight.freeze` freezes every light in the town.
-- Seeds 500-707 in Town01 were used in Phase 5. Phase 6 uses Town02 with new seeds.
+- Seeds 500-707 in Town01 were used in Phase 5. Phase 6 used 800-849 in Town02.
+  Never overwrite `docs/results/evaluation_runs.csv`; a second version needs new seeds and its own file.
 - Dataset: `C:\carla_av\data\v1`. Check it with `scripts/check_dataset.py`. For lanes, use
   only frames whose metadata says `lane_valid`.
 - Python 3.12 virtual environment: `C:\carla_av\venv\Scripts\python.exe`

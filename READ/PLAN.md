@@ -1,6 +1,6 @@
 # Project plan: camera-based self-driving in CARLA
 
-Status: plan and decisions D1-D4 approved. **Phases 0 to 5 are complete.** Phase 6 has not started.
+Status: plan and decisions D1-D4 approved. **All phases, 0 to 6, are complete.**
 
 ## 1. Goal
 
@@ -89,6 +89,13 @@ second over 5,000 steps. About 1.7 GB of VRAM is left for both models.
 - The car waits 10 m before the junction, because the light is out of view closer to it.
 - Speed depends on the Windows power mode. Note the mode with every FPS result in Phase 6.
 - Phase 6 must use new seeds in Town02, and no setting may change after its first run.
+
+### Update after Phase 6 (2026-12-27)
+
+- 50 runs in Town02: 47 completed, 19.0 km, 4 collisions (0.21 per km), 2 of 160 red lights passed.
+- `backup` steering was never used. The simulator never crashed.
+- Causes of the failures are in the README. They were not fixed, so the result stays an unseen test.
+- Seeds 800-849 in Town02 are now used. A second version needs new seeds and its own results.
 
 ## 3. Decisions (approved)
 

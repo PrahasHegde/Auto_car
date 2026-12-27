@@ -18,7 +18,7 @@ results are added as each phase is built.
 | 3 | Objects | Done |
 | 4 | Control | Done |
 | 5 | Integration | Done |
-| 6 | Evaluation | Not started |
+| 6 | Evaluation | Done |
 
 Numbers in worked examples below are calculations for teaching. They are not results.
 
@@ -390,8 +390,8 @@ that the results show how much driving really relied on vision.
 
 ## 9. Evaluation
 
-One good demo does not show that a system works. We freeze the code and run 50 routes
-on Town02 in clear weather, rain and night.
+One good demo does not show that a system works. We froze the code and ran 50 routes
+on Town02 in clear weather, rain and night. The results are in section 11, Phase 6.
 
 Each run has a **seed**, a number that fixes the random choices such as route and
 traffic. The same seed gives the same setup, though physics and pedestrians may still
@@ -1024,6 +1024,87 @@ Each cause now has its own test.
 - An object that the detector misses is not seen at all. There is no second sensor.
 - The car does not check for cross traffic. It trusts its green light.
 
+### Phase 6: Evaluation
+
+**Purpose:** measure how well the finished car drives in a town that it has never seen.
+
+| File | Job |
+|---|---|
+| `configs/evaluation.yaml` | Town, seeds, weathers, traffic |
+| `src/evaluation/campaign.py` | Plans the runs, makes the CSV lines and the totals |
+| `scripts/evaluate_driving.py` | Does all runs. It continues after an interruption |
+| `scripts/report_driving.py` | Makes every table and plot from the CSV |
+| `docs/results/evaluation_runs.csv` | One line for each run |
+
+```powershell
+& $py scripts\report_driving.py       # needs no simulator
+```
+
+#### How the test was kept fair
+
+- **Frozen code.** The settings were committed before the first run. The script refuses to continue
+  if the driving code has changed since then.
+- **Rehearsal elsewhere.** The script was first tried in Town01, so Town02 stayed unseen.
+- **Every run counts.** A run is only repeated if the simulator itself crashes. That never happened.
+- **Each run is its own process**, so one crash cannot damage the next run.
+- **Weathers are mixed in time**, so that a laptop that slows down affects all of them equally.
+
+#### Results
+
+| Measure | Result |
+|---|---|
+| Routes completed | 47 of 50 |
+| Completed with no collision or red-light violation | 43 of 50 |
+| Distance | 19.0 km |
+| Collisions | 4: three pedestrians, one fire truck |
+| Collisions per km | 0.21 (95% range 0.06 to 0.54) |
+| Red lights passed | 2 of 160 |
+| Sideways distance from the route | 0.09 m on average, 1.09 m at worst |
+| Agent speed | 15 FPS in Silent mode, 29 FPS in Performance mode |
+
+![Every run](../docs/results/evaluation_runs.png)
+
+Town01 gave 8 of 8 routes without a collision. Town02 shows why one good demo proves little.
+
+#### What a 95% range means
+
+We saw 4 collisions in 19 km, which is 0.21 per km. With other luck it could have been 2 or 7. The
+**range** gives the true rates that fit what we saw. Collisions are rare events, so we use the
+**Poisson** distribution, and the **Wilson** method for shares such as 43 of 50. The method assumes
+that collisions are independent, which is only roughly true.
+
+By weather, 16 of 17 clear, 15 of 17 rainy and 12 of 16 night runs had no problem. It is tempting to
+say that night is worse, but the ranges overlap so much that this could be luck.
+
+#### Why it failed
+
+![Four of the failures](../docs/images/evaluation_failures.jpg)
+
+1. **Checking the plan instead of the car (814, 818).** To see if something is in the way, the code
+   looks 1.4 m to each side of the *route*. In a right turn the car was 0.6 m left of the route and
+   still pointed outwards, so its front corner was outside that strip. The pedestrian was seen, but
+   judged to be safely beside us. *Possible fix:* check the area that the real car body will cover.
+2. **One camera cannot see sideways (822).** While the car turned left, a pedestrian left the picture
+   and was forgotten after 0.6 s. *Possible fix:* a wider or second camera, and a longer memory for
+   pedestrians near a turn.
+3. **Red reported as green (829).** The light filled a large part of the picture from 3 m away, at
+   night in rain. In the Phase 3 test the detector never did this in 382 red lights. A rare mistake
+   can be missing from a test and still happen while driving. *Possible fix:* more training pictures
+   of close lights, and a rule that yellow cannot turn into green.
+4. **Trusting an old green (822).** The car stopped for a pedestrian after it had passed the last
+   place where the light was visible. When it drove on, the light had changed. *Possible fix:*
+   forget green after a few seconds without seeing it. That must be done carefully, because the car
+   could then wait forever.
+5. **Blocked by large vehicles (823, 831, 835).** A bus or fire truck stopped across our lane and did
+   not move again. We did not find out what held it. Our car cannot reverse or go around, so both
+   waited.
+6. **Braking for nothing.** There were 28 emergency brakes from above 3 m/s. Five of the six that we
+   looked at were for vehicles in the opposite lane. Wide vehicles close to the centre line touch
+   the edge of our strip. This is the other side of problem 1: a wider strip would make it worse.
+
+Fixing these now and quoting the same 50 runs would be cheating, because we have seen the answers.
+A second version must be tuned in Town01 and tested with new seeds, and reported next to this one.
+
 ## 12. Questions to test yourself
 
 1. Why does a one-pixel error matter more at 40 m than at 20 m?
@@ -1039,6 +1120,10 @@ Each cause now has its own test.
 11. Why does the car wait 10 m before the junction and not at its edge?
 12. Why did the car hit the bus although it had already braked for it?
 13. Why can a test that passes still be a bad test?
+14. Why was the code frozen before the first test run?
+15. Night had the worst score. Why can we not say that night is harder?
+16. The car detected the pedestrian and still hit them. How is that possible?
+17. Why would a wider safety strip not simply solve the problem?
 
 If you can answer these in your own words, you can explain the core of this project
 in an interview.

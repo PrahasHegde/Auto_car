@@ -584,7 +584,8 @@ light = lights[0]
 print(light.get_state())                         # Red, Yellow or Green
 light.set_state(carla.TrafficLightState.Green)
 light.set_green_time(10.0)
-print([p.transform.location for p in light.get_stop_waypoints()])
+for stop in light.get_stop_waypoints():
+    print(stop.transform.location.x, stop.transform.location.y)
 ```
 
 `light.freeze(True)` stops **every** light in the town, not only this one.
@@ -634,20 +635,23 @@ def pedestrian_runs_out(world, car, trigger_m=20.0, steps=400):
     side = lane.get_right_vector()
     start = lane.location + carla.Location(side.x * 5, side.y * 5, 1.0)      # 5 m to the right
     walker = world.spawn_actor(library.find("walker.pedestrian.0001"), carla.Transform(start))
-    closest = 1e9
+    closest, stepped_out = 1e9, False
+    car.set_autopilot(True, 8000)           # here CARLA drives; use your own driver instead
     try:
         for _ in range(steps):
             world.tick()
             gap = car.get_location().distance(walker.get_location())
             closest = min(closest, gap)
             if gap < trigger_m:
+                stepped_out = True
                 left = carla.Vector3D(-side.x, -side.y, 0)
                 walker.apply_control(carla.WalkerControl(direction=left, speed=2.0))
-        return closest
+        return closest, stepped_out
     finally:
         walker.destroy()
 
-print("closest distance between the centres:", pedestrian_runs_out(world, car))
+closest, stepped_out = pedestrian_runs_out(world, car)
+print("the danger happened:", stepped_out, " closest distance between centres:", round(closest, 1))
 ```
 
 Lessons from our own scenarios:
@@ -655,6 +659,7 @@ Lessons from our own scenarios:
 - **"No collision" is a weak test.** Our car once passed 25 cm from a pedestrian without reacting,
   and the test said "passed". Also demand a safe distance.
 - **Check that the danger really happened.** If the person never stepped out, a pass means nothing.
+  This happened in the first version of this very example: the car was parked, so nothing was tested.
 - **Use a seed for every random choice**, so that you can repeat a failure. Traffic can still vary
   a little.
 
