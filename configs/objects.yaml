@@ -1,0 +1,23 @@
+# Phase 3: object detection with YOLO11n (Ultralytics, AGPL-3.0).
+model:
+  base_weights: C:\carla_av\weights\yolo11n.pt      # pretrained on COCO photos
+  weights: C:\carla_av\weights\objects_yolo11n.pt   # our fine-tuned result
+  image_size: 960      # larger than the 640 px camera image, which helps small objects
+  confidence: 0.25
+  nms_iou: 0.6
+
+training:
+  seed: 0
+  epochs: 40
+  patience: 12         # stop early if Town01 validation stops improving
+  batch_size: 8
+  workers: 1           # each loader process reserves over 2 GB; a second one was no faster
+  # Colour decides the class of a traffic light, so change the hue only slightly.
+  hsv_h: 0.01
+  hsv_s: 0.5
+  hsv_v: 0.4
+  degrees: 0.0
+  scale: 0.5
+  fliplr: 0.5
+  mosaic: 1.0          # combines four pictures into one
+  close_mosaic: 8      # train on normal pictures for the last epochs
