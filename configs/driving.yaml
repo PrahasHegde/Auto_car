@@ -24,6 +24,8 @@ tracking:
   gate_m: 2.0
   min_hits: 3
   max_missed_s: 0.6
+  blind_missed_s: 4.0        # for something large right in front, which the detector may lose
+  blind_range_m: 5.0
 
 path:
   margin_m: 0.4              # free space wanted on each side of the car

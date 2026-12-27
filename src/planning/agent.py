@@ -130,8 +130,12 @@ class DrivingAgent:
                     z = max(z - self.cfg.car.tyre_inset_m, 0.5)
                 if z < self.cfg.path.range_m + 10 and not self._is_beside(d, road):
                     x, y = self._to_world(z + cam.forward_m, cam.right(middle, road), obs.pose)
-                    half = min(1.2, (right - left) / 2 / cam.focal * road)
-                    obstacles.append(Measurement(x, y, half, z, d.name, d.box))
+                    ends = []
+                    for column in (left, right):
+                        ex, ey = self._to_world(z + cam.forward_m, cam.right(column, road), obs.pose)
+                        ends.append((ex - x, ey - y))
+                    obstacles.append(Measurement(x, y, tuple(ends), z, d.name, d.box,
+                                                 left < cam.width / 2 < right))
             distances.append(z)
         return obstacles, lights, distances
 
@@ -166,12 +170,17 @@ class DrivingAgent:
         """The nearest object in, or about to enter, the strip that the car will drive through."""
         cfg, best, best_id = self.cfg, None, None
         for t in tracks:
-            along, side = self._on_route(t.position)
+            free = cfg.car.half_width_m + cfg.path.margin_m
+            # Check the whole visible width, not only the centre.
+            places = [self._on_route(p) for p in t.outline()]
+            blocking = [a for a, side in places if abs(side) < free]
+            along, side = min(places, key=lambda p: abs(p[1]))
+            if blocking:
+                along = min(blocking)
             gap = along - self.position.progress - cfg.car.front_m
             if gap < -1.0 or gap > cfg.path.range_m:
                 continue
-            free = cfg.car.half_width_m + cfg.path.margin_m + t.last.half_width_m
-            inside = abs(side) < free
+            inside = bool(blocking)
             heading = self.route.heading_at(min(along, self.route.length))
             v_along = t.velocity[0] * math.cos(heading) + t.velocity[1] * math.sin(heading)
             # Only walkers: the box of a passing car shrinks at the picture's edge, which looks
@@ -183,6 +192,11 @@ class DrivingAgent:
                 wait = (max(gap, 0.0) + 2 * cfg.car.front_m) / max(speed, 1.0)
                 later = side + v_side * min(cfg.path.prediction_s, wait)
                 inside = abs(v_side) > 0.4 and (abs(later) < free or side * later < 0)
+            if walker:
+                v_along = max(v_along, 0.0)  # too noisy to say that somebody walks towards us
+            if t.missed:
+                inside = t.in_path  # an unseen object cannot enter our path by extrapolation
+            t.in_path = inside
             if inside and (best is None or gap < best.gap_m):
                 best, best_id = Lead(gap, v_along if t.hits >= cfg.path.min_predict_hits else 0.0), t.id
         return best, best_id
@@ -222,8 +236,9 @@ class DrivingAgent:
         target, source = self._steering_point(points, obs)
         steer = self.pursuit.steer(float(target[0]), float(target[1]), speed)
 
-        cruise = float(np.interp(s + speed * self.control.speed.preview_s, self.route.distance,
-                                 self.speeds))
+        # Also look back, so that the car speeds up only after all of it has left a bend.
+        window = np.linspace(s - self.cfg.car.front_m, s + speed * self.control.speed.preview_s, 6)
+        cruise = float(np.interp(window, self.route.distance, self.speeds).min())
         cruise = max(cruise, 1.0)  # keep rolling to the end of the route
         if source == HOLD:
             cruise = min(cruise, cfg.lane.hold_speed_mps)

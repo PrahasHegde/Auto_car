@@ -20,16 +20,21 @@ class TrackingConfig:
     gate_m: float
     min_hits: int
     max_missed_s: float
+    blind_missed_s: float
+    blind_range_m: float
 
 
 @dataclass(frozen=True)
 class Measurement:
     x: float
     y: float
-    half_width_m: float
+    # From the centre to each end of the box's lower edge, in world directions. A bus standing
+    # across the road is much wider than a car seen from behind.
+    ends: tuple[tuple[float, float], tuple[float, float]]
     distance_m: float
     label: str
     box: tuple[float, float, float, float]
+    in_front: bool = False  # covers the middle of the picture
 
 
 @dataclass
@@ -41,10 +46,17 @@ class Track:
     hits: int = 1
     missed: int = 0
     labels: dict[str, int] = field(default_factory=dict)
+    in_path: bool = False        # decided by the planner while the object is visible
 
     @property
     def position(self) -> np.ndarray:
         return self.state[:2]
+
+    def outline(self, count: int = 9) -> np.ndarray:
+        """Points along the visible lower edge."""
+        share = np.linspace(0, 1, count)[:, None]
+        first, second = (np.array(e) for e in self.last.ends)
+        return self.position + first * (1 - share) + second * share
 
     @property
     def velocity(self) -> np.ndarray:
@@ -93,11 +105,17 @@ class Tracker:
                 self.tracks.append(Track(self._next_id, np.array([m.x, m.y, 0.0, 0.0]),
                                          np.diag([r, r, 9.0, 9.0]), m, labels={m.label: 1}))
                 self._next_id += 1
-        limit = self.config.max_missed_s / self.dt
-        # A track that was seen only once or twice is dropped at its first miss.
-        self.tracks = [t for t in self.tracks
-                       if t.missed <= (limit if t.hits >= self.config.min_hits else 1)]
+        self.tracks = [t for t in self.tracks if t.missed <= self._patience(t)]
         return [t for t in self.tracks if t.hits >= self.config.min_hits]
+
+    def _patience(self, t: Track) -> float:
+        """How many frames a track may stay unseen."""
+        c = self.config
+        if t.hits < c.min_hits:
+            return 1  # seen only once or twice, so probably a false detection
+        if t.last.in_front and t.last.distance_m < c.blind_range_m:
+            return c.blind_missed_s / self.dt
+        return c.max_missed_s / self.dt
 
     def _correct(self, t: Track, m: Measurement) -> None:
         r = np.eye(2) * self.noise(m.distance_m) ** 2

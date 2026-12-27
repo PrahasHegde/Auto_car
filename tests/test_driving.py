@@ -73,7 +73,7 @@ def test_empty_mask_gives_no_target():
 # -- tracking ---------------------------------------------------------------------------
 
 def measure(x, y=0.0, distance=10.0):
-    return Measurement(x, y, 0.9, distance, "vehicle", (0, 0, 1, 1))
+    return Measurement(x, y, ((0, -0.9), (0, 0.9)), distance, "vehicle", (0, 0, 1, 1))
 
 
 def test_tracker_estimates_speed_despite_noise():
@@ -92,6 +92,16 @@ def test_track_survives_short_gaps_but_not_long_ones():
     for _ in range(20):
         remaining = tracker.update([])
     assert not remaining
+
+
+def test_a_large_object_right_in_front_is_not_forgotten():
+    tracker = Tracker(CFG.tracking, DT, 320, 1.6)
+    bus = Measurement(8, 0, ((0, -2), (0, 3)), 3.0, "vehicle", (100, 0, 640, 360), True)
+    for _ in range(5):
+        tracker.update([bus])
+    for _ in range(40):  # the detector does not see it for two seconds
+        remaining = tracker.update([])
+    assert remaining
 
 
 def test_a_single_false_detection_is_ignored():
@@ -205,6 +215,18 @@ def test_agent_brakes_for_anything_in_its_path(label):
     bottom = 180 + 320 * 1.6 / 7.0  # 7 m from the camera
     box = Detection(CLASS_NAMES.index(label), 0.9, (290.0, 180.0, 350.0, bottom))
     assert run_agent([box])[0].brake == 1.0
+
+
+def test_agent_brakes_for_the_end_of_a_bus_standing_across_the_road():
+    # 8 m away, from 0.5 m left of us to 8 m right: its centre is far outside our path.
+    bus = Detection(0, 0.9, (320 - 320 * 0.5 / 8, 60.0, 639.0, 180 + 320 * 1.6 / 8))
+    assert run_agent([bus])[1].decision.state in (State.FOLLOW, State.EMERGENCY_BRAKE)
+
+
+def test_agent_ignores_an_oncoming_car_in_the_other_lane():
+    # Its front is 7 m away and its rear 11.5 m, between 3.1 m and 4.9 m to the left.
+    car = Detection(0, 0.9, (320 - 320 * 4.9 / 7, 150.0, 320 - 320 * 3.1 / 11.5, 180 + 320 * 1.6 / 7))
+    assert run_agent([car])[1].decision.state is State.CRUISE
 
 
 def test_agent_ignores_an_object_on_the_pavement():
