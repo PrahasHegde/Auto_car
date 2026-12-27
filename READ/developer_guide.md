@@ -552,7 +552,7 @@ C:\carla_av\data\v1\
 Example labels from the unseen town on a rainy night. Blue is a vehicle, pink is a
 pedestrian, and teal is the lane:
 
-![Labels on a rainy night in Town02](docs/images/labels_test_rain_night.jpg)
+![Labels on a rainy night in Town02](../docs/images/labels_test_rain_night.jpg)
 
 #### How a label is made
 
@@ -668,12 +668,12 @@ same streets, so 0.935 is the number to quote.
 
 Speed was measured with CARLA closed. It will be lower when both share the GPU.
 
-![Scores by weather](docs/results/lanes_test.png)
+![Scores by weather](../docs/results/lanes_test.png)
 
 In the examples below, teal is correct, red is wrongly marked as lane, and pink is missed.
 The top row is the network and the bottom row is OpenCV:
 
-![Example lanes in Town02](docs/images/lanes_examples.jpg)
+![Example lanes in Town02](../docs/images/lanes_examples.jpg)
 
 #### Why there is a "fixed shape" method
 
@@ -779,7 +779,7 @@ box that overlaps the true one by at least half. **mAP50-95** also demands tight
 
 #### Distance matters more than the average
 
-![Objects found at each distance](docs/results/objects_recall_test.png)
+![Objects found at each distance](../docs/results/objects_recall_test.png)
 
 Within 10 m the detector found 98% of vehicles, 95% of pedestrians and every traffic light.
 Beyond 30 m it misses many, because they are only a few pixels tall. In town the car needs the
@@ -809,7 +809,7 @@ Measured with CARLA closed.
 
 #### What still goes wrong
 
-![Close objects that were missed](docs/images/objects_failures.jpg)
+![Close objects that were missed](../docs/images/objects_failures.jpg)
 
 Red boxes are missed objects closer than 15 m, and green boxes are detections.
 
@@ -868,7 +868,7 @@ used for tuning:
 A lane is 4 m wide and the car about 2 m, so 0.5 m still keeps it inside its lane on a
 straight road.
 
-![Tracking errors on one route](docs/results/control.png)
+![Tracking errors on one route](../docs/results/control.png)
 
 On straight roads the error is almost zero. It grows in turns, where the car runs slightly wide.
 Some heading error in a turn is normal: only the rear axle points along the path, and we measure
@@ -922,7 +922,7 @@ each bend, so that the car can brake in time. The same step makes it stop at the
 & $py scripts\run_scenarios.py --video                       # staged dangers
 ```
 
-![The four states](docs/images/driving_states.jpg)
+![The four states](../docs/images/driving_states.jpg)
 
 The green area is the lane that the network found, and the dot is the point the car steers to.
 The thick box is the object that the car is reacting to.

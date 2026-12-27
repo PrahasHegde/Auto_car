@@ -1,7 +1,7 @@
 # Project rules
 
 Camera-based self-driving stack in CARLA, built as a resume project. Act as a
-senior autonomous-driving engineer and mentor. See `PLAN.md` for phases, open
+senior autonomous-driving engineer and mentor. See `READ/PLAN.md` for phases, open
 decisions and metric definitions.
 
 **Current state: plan and decisions D1-D4 approved. Phases 0 to 5 are complete. Wait for the user
@@ -53,14 +53,15 @@ to say "next phase" before starting Phase 6.**
   on errors and Ctrl+C.
 - Never train while CARLA is running.
 - Commit after each working step. Keep datasets, weights and CARLA out of Git.
-- State the license of each model or library added, and record it in `PLAN.md`.
+- State the license of each model or library added, and record it in `READ/PLAN.md`.
 
 ## Way of working
+- Keep Markdown files in `READ/`, except `README.md` and this file.
 - One phase at a time.
 - At the end of a phase: run the tests, give the exact commands for the user to
-  check it, explain the key ideas simply, update `developer_guide.md`, then STOP
+  check it, explain the key ideas simply, update `READ/developer_guide.md`, then STOP
   until the user says "next phase".
 - If something fails, find the root cause. Do not fake or skip it.
-- `developer_guide.md` must explain the project and its concepts in detail to
+- `READ/developer_guide.md` must explain the project and its concepts in detail to
   someone reading only that file. Keep its status table accurate, and never
   describe planned work as finished.
