@@ -1,12 +1,33 @@
 # Camera-based self-driving in CARLA
 
-A simulated car that drives with one RGB camera. It follows a route, keeps its lane, stops at red
-lights, and brakes for vehicles and pedestrians. It was trained and tuned in one town (Town01) and
-tested in another that it had never driven in (Town02).
+A simulated car that drives with **one RGB camera**. It follows a route, keeps its lane, stops at red
+lights, and brakes for vehicles and pedestrians. It was trained and tuned in one town and tested on
+50 new routes in another.
+
+![The car drives past simplified Munich landmarks](docs/images/demo.gif)
+
+*From the demo video, replayed in HD. Green: the lane found by the network. The Munich landmarks are
+simplified models, added only for the video.*
+
+| 48 of 50 | 43 of 50 | 4 in 19.6 km | 2 of 148 |
+|:---:|:---:|:---:|:---:|
+| routes completed | with no collision or red-light violation | collisions | red lights passed |
+
+## What this project shows
+
+- **The complete chain:** dataset with automatic labels, two trained networks, distance from geometry,
+  tracking, decisions, control and evaluation. All on a laptop with a 4 GB graphics card.
+- **A fair test:** separate towns for training and testing, code frozen before each test, every run
+  counted, and ranges that show how uncertain the numbers are.
+- **Failures explained:** every failure was examined with the video and the log. One was caused by my own fix,
+  and that is reported too.
+- **No cheating:** the driving code cannot reach the simulator's hidden data, and a test checks that.
+
+**Built with:** Python, PyTorch, OpenCV, Ultralytics YOLO11, CARLA 0.9.16, pytest.
 
 ![The four driving states](docs/images/driving_states.jpg)
 
-*Green: the lane found by the network. Thick box: what the car is reacting to.*
+*The four states. Thick box: what the car is reacting to.*
 
 ## Results
 
@@ -26,7 +47,8 @@ problems found in the first test.
 is the same, and both tests are too small to show a small difference. The routes also differ, so
 part of any difference can be luck.
 
-### Version 1
+<details>
+<summary><b>Version 1 in detail</b>: results by weather, and what went wrong</summary>
 
 50 seeded routes of about 400 m in Town02, with 20 vehicles and 30 pedestrians requested. The code
 and settings were frozen before the first run, and every run is counted.
@@ -59,7 +81,7 @@ the agent ran at 29 FPS. The whole loop, which includes CARLA and saving a video
 
 All runs are in [evaluation_runs.csv](docs/results/evaluation_runs.csv).
 
-### What went wrong
+#### What went wrong
 
 ![Four of the failures](docs/images/evaluation_failures.jpg)
 
@@ -77,7 +99,9 @@ of the six that were checked by eye, the reason was a vehicle in the opposite la
 These were not fixed before reporting, because the score would then no longer come from an unseen
 test. Version 2 fixes some of them and was tested on new routes.
 
-### Version 2
+</details>
+
+### Version 2 in detail
 
 The changes were made and tuned in Town01, then frozen. The test used seeds 850 to 899 in Town02.
 
@@ -161,6 +185,8 @@ flowchart LR
 - Distances assume a flat road. Pedestrians on a raised pavement look about 9% too far away.
 - The car's position is perfect here. Real GPS is not.
 
+[future_work.md](READ/future_work.md) lists what I would do about these, in order.
+
 ## Run it
 
 Needs Windows, an NVIDIA GPU with 4 GB of memory, 16 GB of RAM,
@@ -198,6 +224,15 @@ Drive, and repeat the test:
 & $py scripts\report_driving.py --csv docs\results\v2\evaluation_runs.csv
 ```
 
+Drive past the Munich landmarks. This is only for show and was not part of any test:
+
+```powershell
+& $py scripts\start_carla.py --town Town02 --video
+& $py scripts\drive.py --town Town02 --munich --seed 625 --show
+```
+
+![New Town Hall on Marienplatz, built from CARLA's own models](docs/images/munich_town_hall.jpg)
+
 To repeat the test from the start, first give it a new `name` in `configs\evaluation.yaml`.
 The same seed gives the same route and the same settings, but traffic can vary slightly.
 
@@ -205,7 +240,7 @@ The same seed gives the same route and the same settings, but traffic can vary s
 
 | Folder | Contents |
 |---|---|
-| `src/sim` | CARLA connection, traffic, recording |
+| `src/sim` | CARLA connection, traffic, recording, Munich landmarks |
 | `src/perception` | Lanes, objects, distance, tracking |
 | `src/planning` | Route, traffic lights, state machine, agent |
 | `src/control` | Pure Pursuit, PID |
@@ -216,7 +251,8 @@ More to read, in the [READ](READ) folder:
 
 | File | Contents |
 |---|---|
-| [developer_guide.md](READ/developer_guide.md) | Every part of the project and the ideas behind it |
+| [developer_guide.md](READ/developer_guide.md) | Every part of the project, and the key ideas explained one by one |
+| [future_work.md](READ/future_work.md) | What to do next, and why |
 | [CARLA.md](READ/CARLA.md) | CARLA from the beginning, with code examples |
 | [demo_script.md](READ/demo_script.md) | What the demo video shows and how to make it |
 | [PLAN.md](READ/PLAN.md) | Phases, decisions and how each metric is defined |
@@ -226,5 +262,6 @@ More to read, in the [READ](READ) folder:
 This project is released under [AGPL-3.0](LICENSE), because it uses
 [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics), which has the same licence.
 [CARLA](https://carla.org) code is MIT, and its assets are CC-BY: the towns, vehicles and
-pedestrians in the pictures and videos were made by the CARLA team. PyTorch and torchvision use
+pedestrians in the pictures and videos were made by the CARLA team. The Munich landmarks are put together
+from CARLA's models, with drawn surfaces. PyTorch and torchvision use
 BSD-style licences, and OpenCV uses Apache-2.0.

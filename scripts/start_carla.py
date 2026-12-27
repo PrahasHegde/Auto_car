@@ -24,10 +24,10 @@ USER_ENGINE_INI = (
 )
 
 
-def write_engine_settings(town: str, texture_pool_mb: int) -> None:
+def write_engine_settings(town: str, texture_pool_mb: int, video: bool) -> None:
     old = USER_ENGINE_INI.read_text(encoding="utf-8-sig") if USER_ENGINE_INI.exists() else ""
     USER_ENGINE_INI.parent.mkdir(parents=True, exist_ok=True)
-    USER_ENGINE_INI.write_text(carla_overrides(old, town, texture_pool_mb), encoding="utf-8")
+    USER_ENGINE_INI.write_text(carla_overrides(old, town, texture_pool_mb, video), encoding="utf-8")
 
 
 def server_status(cfg: ServerConfig, timeout_s: float = 5.0) -> str | None:
@@ -49,6 +49,7 @@ def main() -> int:
     parser.add_argument("--town", help="override the town in the config")
     parser.add_argument("--wait", type=float, default=240.0, help="seconds to wait")
     parser.add_argument("--offscreen", action="store_true", help="run without a window")
+    parser.add_argument("--video", action="store_true", help="sharper and further view; never for tests")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     config = load_config(args.config)
@@ -65,7 +66,7 @@ def main() -> int:
     if not (Path(cfg.executable).parent / f"CarlaUE4/Content/Carla/Maps/{town}.umap").exists():
         log.error("CARLA has no map called %s", town)
         return 1
-    write_engine_settings(town, cfg.texture_pool_mb)
+    write_engine_settings(town, cfg.texture_pool_mb, args.video)
     command = [
         cfg.executable,
         f"-{cfg.graphics_api}",

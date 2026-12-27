@@ -11,6 +11,7 @@ import json
 import logging
 import random
 import time
+from contextlib import nullcontext
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -32,6 +33,7 @@ from src.planning.agent import load_driving_config
 from src.sim.config import load_config
 from src.sim.dataset_config import load_dataset_config
 from src.sim.drive import RouteDrive, camera_geometry, place_ego, start_pose
+from src.sim.landmarks import munich_town, munich_weather
 from src.sim.recorder import make_weather
 from src.sim.session import CarlaSession
 from src.sim.traffic import Traffic
@@ -63,10 +65,14 @@ def main() -> int:
                         help="one or more names, used in turn, or 'all'")
     parser.add_argument("--vehicles", type=int, default=20)
     parser.add_argument("--walkers", type=int, default=30)
+    parser.add_argument("--munich", action="store_true",
+                        help="add the Munich landmarks; only for Town02, and not for tests")
     parser.add_argument("--show", action="store_true", help="live window; press q to stop")
     parser.add_argument("--video", action="store_true", help="save an mp4 of each route")
     parser.add_argument("--out", type=Path, help="default: a new folder in the output root")
     args = parser.parse_args()
+    if args.munich and args.town != "Town02":
+        parser.error("--munich needs --town Town02")
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     sim = load_config(DEFAULT_CONFIG)
     sim = replace(sim, world=replace(sim.world, town=args.town))
@@ -83,10 +89,12 @@ def main() -> int:
     for seed in range(args.seed, args.seed + args.routes):
         weather_name = names[(seed - args.seed) % len(names)]
         weather = data.weathers[weather_name]
-        with CarlaSession(sim) as session:  # a fresh session, so routes cannot affect each other
+        # A fresh session each time, so routes cannot affect each other.
+        with CarlaSession(sim) as session, munich_town(session) if args.munich else nullcontext():
             index, pose = start_pose(session, seed)
             session.config = replace(sim, ego=replace(sim.ego, spawn_index=index))
-            session.world.set_weather(make_weather(weather, random.Random(seed)))
+            session.world.set_weather(munich_weather() if args.munich
+                                      else make_weather(weather, random.Random(seed)))
             ego = session.spawn_ego()
             set_headlights(ego, weather.sun_altitude < 15 or weather.precipitation > 0)
             camera = session.attach_camera(ego, sim.camera)
@@ -122,7 +130,7 @@ def main() -> int:
                 wall = time.perf_counter() - begin
         rows = result.rows
         summary = {
-            "seed": seed, "town": args.town, "weather": weather_name, "vehicles": cars,
+            "seed": seed, "town": args.town, "munich": args.munich, "weather": weather_name, "vehicles": cars,
             "walkers": people, "outcome": result.outcome,
             "route_m": round(result.route_m, 1),
             "completion": round(min(1.0, result.driven_m / (result.route_m - 2.0)), 4),

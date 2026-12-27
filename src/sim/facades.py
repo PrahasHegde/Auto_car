@@ -5,8 +5,8 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
-STONE, STONE_DARK, STONE_LIGHT = (176, 164, 140), (120, 110, 92), (205, 195, 172)  # RGB
-GLASS, BRICK, ROOF = (38, 44, 54), (150, 78, 58), (140, 66, 48)
+STONE, STONE_DARK, STONE_LIGHT = (122, 117, 106), (74, 71, 64), (146, 141, 129)  # RGB
+GLASS, BRICK, ROOF = (38, 44, 54), (116, 62, 48), (124, 60, 45)
 
 
 def canvas(width: int, height: int, colour: tuple[int, int, int], noise: float = 5.0) -> np.ndarray:
@@ -50,9 +50,9 @@ def gothic_window(image: np.ndarray, x: float, top: float, bottom: float, width:
     for i in range(lights):
         middle = x + (i - (lights - 1) / 2) * each
         pointed(image, middle, head, bottom - 3, each * 0.8, GLASS)
-        cv2.line(image, (int(middle), int(head + each)), (int(middle), int(bottom - 3)), (90, 90, 88), 2)
+        cv2.line(image, (int(middle), int(head + each)), (int(middle), int(bottom - 3)), (70, 70, 68), 2)
         y = int((head + bottom) / 2 + each * 0.4)
-        cv2.line(image, (int(middle - each * .4), y), (int(middle + each * .4), y), (90, 90, 88), 2)
+        cv2.line(image, (int(middle - each * .4), y), (int(middle + each * .4), y), (70, 70, 68), 2)
     cv2.circle(image, (int(x), int(top + width * 0.42)), int(width * 0.14), GLASS, -1, cv2.LINE_AA)
     cv2.circle(image, (int(x), int(top + width * 0.42)), int(width * 0.14), STONE_LIGHT, 3, cv2.LINE_AA)
 
@@ -92,7 +92,7 @@ def balustrade(image: np.ndarray, top: int, bottom: int) -> None:
 
 def hall_ground(size: int = 512) -> np.ndarray:
     image = canvas(size, size, STONE)
-    stones(image, 16, (150, 139, 117))
+    stones(image, 16, (104, 100, 90))
     pointed(image, size / 2, 60, size, size * 0.74, STONE_DARK)
     pointed(image, size / 2, 78, size, size * 0.66, STONE_LIGHT)
     pointed(image, size / 2, 96, size, size * 0.56, (28, 26, 26))
@@ -106,7 +106,7 @@ def hall_ground(size: int = 512) -> np.ndarray:
 
 def hall_floor(size: int = 512, balcony: bool = False, lights: int = 2) -> np.ndarray:
     image = canvas(size, size, STONE)
-    stones(image, 16, (158, 147, 124))
+    stones(image, 16, (108, 104, 94))
     bottom = 400 if balcony else 430
     for x in (0.3, 0.7):
         gothic_window(image, size * x, 86, bottom, size * 0.24, lights)
@@ -165,7 +165,7 @@ def clock(image: np.ndarray, x: int, y: int, radius: int) -> None:
 def hall_tower(width: int = 256, height: int = 1024) -> np.ndarray:
     """One side of the clock tower: 44 m high and 11 m wide."""
     image = canvas(width, height, STONE)
-    stones(image, 64, (158, 147, 124))
+    stones(image, 64, (108, 104, 94))
     m = height / 44  # pixels per metre
     balustrade(image, 0, int(1.6 * m))
     clock(image, width // 2, int(6.2 * m), int(3.0 * m))
@@ -211,3 +211,35 @@ def lancets(width: int = 128, height: int = 512, count: int = 2, metres: float =
 
 def plain(colour: tuple[int, int, int], size: int = 64, noise: float = 6.0) -> np.ndarray:
     return canvas(size, size, colour, noise)
+
+
+def brick_tower(width: int = 256, height: int = 1024) -> np.ndarray:
+    """One side of a tower of the Frauenkirche: 56 m high and 14 m wide."""
+    image = canvas(width, height, BRICK)
+    dark = tuple(int(c * 0.75) for c in BRICK)
+    for y in range(0, height, 6):
+        cv2.line(image, (0, y), (width, y), tuple(int(c * 0.9) for c in BRICK), 1)
+    m = height / 56
+    clock(image, width // 2, int(6 * m), int(2.6 * m))
+    for top in (12, 26, 40):
+        pointed(image, width / 2, top * m, (top + 10.5) * m, width * 0.34, dark)
+        pointed(image, width / 2, (top + 0.8) * m, (top + 10.2) * m, width * 0.20, (40, 32, 30))
+        cv2.rectangle(image, (0, int((top - 1) * m)), (width, int((top - 0.6) * m)), (196, 182, 160), -1)
+    for left, right in ((0, 26), (width - 26, width)):
+        cv2.rectangle(image, (left, 0), (right, height), tuple(int(c * 1.12) for c in BRICK), -1)
+    return image
+
+
+def office(size: int = 128) -> np.ndarray:
+    """One floor of the BMW tower: a silver band and a band of windows."""
+    image = canvas(size, size, (176, 180, 184), 3)
+    cv2.rectangle(image, (0, int(size * .42)), (size, int(size * .86)), (40, 50, 62), -1)
+    for x in range(0, size, size // 4):
+        cv2.line(image, (x, int(size * .42)), (x, int(size * .86)), (120, 126, 132), 3)
+    return image
+
+
+def stripes(size: int = 128) -> np.ndarray:
+    image = canvas(size, size, (225, 225, 222), 3)
+    image[: size // 2] = (190, 40, 38)
+    return image

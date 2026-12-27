@@ -24,3 +24,10 @@ def test_overrides_can_be_reapplied_and_changed() -> None:
     switched = carla_overrides(once, "Town02", 1000)
     assert "Town01" not in switched
     assert "GameDefaultMap=/Game/Carla/Maps/Town02.Town02" in switched
+
+
+def test_video_settings_disappear_on_a_normal_start():
+    normal = carla_overrides("", "Town01", 1000)
+    video = carla_overrides(normal, "Town01", 1000, video=True)
+    assert "r.ViewDistanceScale=10" in video
+    assert carla_overrides(video, "Town01", 1000) == carla_overrides(normal, "Town01", 1000)

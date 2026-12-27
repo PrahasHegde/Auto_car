@@ -7,8 +7,8 @@ school-level trigonometry are enough.
 ## Status
 
 This guide grows with the project. Sections 1 to 10 cover the **design and concepts**.
-Section 11 walks through the code that exists so far. More commands and measured
-results are added as each phase is built.
+Section 11 walks through the code and the measured results. **Section 12 explains the key
+ideas one by one**; read it before you present the project.
 
 | Phase | Topic | Status |
 |---|---|---|
@@ -20,6 +20,7 @@ results are added as each phase is built.
 | 5 | Integration | Done |
 | 6 | Evaluation | Done |
 | - | Version 2: fixes and a second test | Done |
+| - | Munich landmarks and demo video, only for show | Done |
 
 Numbers in worked examples below are calculations for teaching. They are not results.
 
@@ -751,8 +752,6 @@ the network was not changed between the two tests.
 | `src/evaluation/objects.py` | Box overlap, and matching found boxes to true ones |
 | `scripts/train_objects.py` | Trains the detector. `--resume` continues an interrupted run |
 | `scripts/evaluate_objects.py` | mAP, recall by distance and weather, light colours, speed |
-| `scripts/package_dataset.py` | Makes a zip of the dataset for Google Colab |
-| `notebooks/train_objects_colab.ipynb` | Backup way to train. It has not been run in Colab |
 
 ```powershell
 & $py scripts\evaluate_objects.py --split test   # needs no simulator
@@ -1179,28 +1178,407 @@ that ran the test was closed. They were started again from the beginning. This w
 how the car drove. The `attempts` column shows this only for 887, because the test script itself was
 restarted for the other two.
 
-## 12. Questions to test yourself
+### Munich landmarks and the demo video
 
-1. Why does a one-pixel error matter more at 40 m than at 20 m?
-2. Why is a random split of video frames unfair?
-3. Why report AP for each class as well as mAP?
-4. What would happen without hysteresis?
-5. Why does good driving in synchronous mode not prove real-time performance?
-6. Why is the controller first tested without the camera?
-7. Why do we leave out a traffic light that is cut off by the picture edge?
-8. Why does replaying the same seed help when hunting a crash?
-9. What does the fixed-shape method teach us about the IoU scores?
-10. When is it acceptable to change test labels after seeing a result?
-11. Why does the car wait 10 m before the junction and not at its edge?
-12. Why did the car hit the bus although it had already braked for it?
-13. Why can a test that passes still be a bad test?
-14. Why was the code frozen before the first test run?
-15. Night had the worst score. Why can we not say that night is harder?
-16. The car detected the pedestrian and still hit them. How is that possible?
-17. Why would a wider safety strip not simply solve the problem?
+**Purpose:** a better looking demo. The landmarks are **only for show**. No test used them. The
+driving code is exactly the version that was tested.
 
-If you can answer these in your own words, you can explain the core of this project
-in an interview.
+| File | Job |
+|---|---|
+| `src/sim/landmarks.py` | Which parts stand where, and how they are placed and painted |
+| `src/sim/facades.py` | Draws the pictures of walls, windows and roofs |
+| `src/sim/recording.py` | Removes the landmark parts from a copy of a recording |
+| `scripts/demo_drive.py` | Step 1: drives the scenes and records them |
+| `scripts/demo_render.py` | Step 2: replays them in front of Full HD cameras |
+| `scripts/demo_edit.py`, `configs/demo.json` | Step 3: adds texts and joins the shots |
+
+```powershell
+& $py scripts\start_carla.py --town Town02 --video
+& $py scripts\drive.py --town Town02 --munich --seed 625 --show     # drive there live; q stops it
+```
+
+![New Town Hall on Marienplatz, with the Frauenkirche behind it](../docs/images/munich_town_hall.jpg)
+
+![BMW tower, Siegestor and Olympic Tower](../docs/images/munich_landmarks.jpg)
+
+| Landmark | Position in Town02 (x, y) |
+|---|---|
+| New Town Hall, Mariensäule, Fischbrunnen (Marienplatz) | -44, 190 |
+| Frauenkirche, behind the square | -125, 226 |
+| Siegestor | 209, 238 |
+| BMW four-cylinder tower | 246, 191 |
+| Olympic Tower | 55, -130 |
+
+These are **simplified models**, not exact copies. The distances between them are not the real ones either.
+
+#### How a building is made without a 3D program
+
+The packaged CARLA cannot load new 3D models; that needs Unreal and a build from source. But two
+things are possible in a running simulator:
+
+1. **Place** any model that CARLA already contains, at any size (`static.prop.mesh`).
+2. **Paint** some of them with any picture (`apply_color_texture_to_objects`).
+
+So every landmark is made of a few simple parts, like building blocks:
+
+| Part | Used for |
+|---|---|
+| A flat wall whose picture repeats | House fronts. One drawn window section covers a whole front |
+| A square column | Towers. Several inside each other, each thinner and higher, make a spire |
+| A round pillar | Round towers. Many inside each other make a dome |
+| CARLA's fountain, gate and sign plate | Fischbrunnen, Siegestor, round platforms |
+
+A part is as tall as its size demands. What is too much disappears into the ground. All landmarks
+together need about 390 parts, which are built in about 5 seconds.
+
+The pictures are not photos. `facades.py` draws them with rectangles and arches, so no photo by
+somebody else is used.
+
+#### What was difficult
+
+- **New objects have no name that we can choose.** To paint them, the code compares the list of all names
+  before and after placing. The new names are our parts. So all parts with the same paint are
+  placed together.
+- **Distant parts vanished.** At Low quality CARLA does not draw small things far away. `--video` raises
+  that distance and sharpens the picture. A normal start takes these settings away again. Never use
+  `--video` for a test, because the pictures would differ from earlier tests.
+- **A grey sky turned black** when the clouds were set above about 60%, at Low quality. The Munich sky
+  therefore uses 25%.
+- **The replay had no cars.** When a recording also held the hundreds of landmark parts, CARLA brought back
+  every pedestrian but no vehicle. An older recording without landmarks worked, which showed the
+  difference. `src/sim/recording.py` now removes those parts from a copy of the recording.
+- **Which moment is this?** The boxes must be drawn on exactly the right picture. The first method compared
+  only the car's position, but a car waiting at a red light is in the same place for many pictures. Now
+  the step number tells the moment, and the position confirms it.
+- **The town must not stay changed.** Houses that stand in the way are only hidden, and are shown again at
+  the end, also after an error.
+
+#### Add your own building
+
+1. Write a function in `landmarks.py` that returns a list of parts, for example a small tower:
+
+   ```python
+   def my_tower(x: float, y: float) -> list[Part]:
+       return [part("column", 8.0, x, y, 30.0, "brick"),        # 8 m wide, top at 30 m
+               *spire(10.0, x, y, 30.0, 6.0, "copper")]         # a 10 m high pointed roof
+   ```
+
+2. Add it to `munich()`. If houses stand there, add their area to `CLEAR`.
+3. For a new look, draw a picture in `facades.py` and give it a name in `PAINTS`.
+4. Drive past it with `drive.py --munich --show`.
+
+#### Why the video is sharper than what the car sees
+
+The networks were trained on 640x360 pictures, so the car must drive with those. For the video, CARLA
+records the movement of everything. Then the drive is **replayed** in front of Full HD cameras, and the
+boxes and the green lane of the original drive are drawn on top. The car makes no decisions during the
+replay. The video says this in small print. [demo_script.md](demo_script.md) has the exact steps.
+
+## 12. The key ideas, explained
+
+This section goes once more through the ideas that carry the project. Each one says what it is, why it
+was chosen, what it did here with real numbers, and one sentence to remember. If you understand these,
+you can explain the whole project in your own words.
+
+### The project in one minute
+
+> A car in the CARLA simulator drives a route with one 640x360 camera. One neural network finds the lane,
+> another finds vehicles, pedestrians and traffic lights. Geometry turns pixels into metres, a state
+> machine decides, and two classical controllers steer and set the speed. I trained in one town and
+> tested on 50 routes in another. The car completed 48 of 50, and 43 had no collision or red-light
+> violation. I then studied every failure to find its cause.
+
+The last sentence matters most. Many projects show a good video. Few can say how often the system
+fails and why.
+
+### Design
+
+#### Modular or end-to-end
+
+- **What:** a modular stack has separate parts for seeing, deciding and acting. An end-to-end network
+  goes straight from picture to steering.
+- **Why modular:** every step can be checked alone. End-to-end needs far more driving data, and when it
+  fails, it is hard to say why.
+- **Here:** in drive 859 the car waited at a green light. The log showed that the detector said green, the
+  lamp check said yellow, and the decision followed the more careful one. So the faulty
+  part was clear.
+- **The price:** a mistake early in the chain is passed on, and rules must be written by hand.
+- **Remember:** *I chose modular because I can find out which part failed.*
+
+#### Ground truth, and not cheating
+
+- **What:** ground truth is the correct answer, which a simulator knows exactly.
+- **Rule here:** it may create training labels and scores, but never help the car to drive.
+- **How it is enforced:** the agent receives only an `Observation` with picture, position, pitch and speed.
+  A test fails if the driving code imports CARLA.
+- **What we do use:** exact own position and the planned route. A real car gets these from GPS and maps,
+  with errors. This makes our task easier, and we say so.
+- **Remember:** *The simulator may be the teacher and the examiner, but not the driver.*
+
+#### Synchronous mode and real time
+
+- **What:** in synchronous mode the simulator waits for our code before it moves on by 0.05 s.
+- **Why:** each picture belongs to exactly one moment, and a drive can be repeated.
+- **The catch:** slow code has no consequences. A program that needs one second for each picture would
+  still drive well, while a real car would have travelled 8 m blind at 30 km/h.
+- **Here:** the agent alone ran at 27 pictures per second, the whole loop with CARLA at 15. The simulation
+  needs 20. So we do not claim real-time driving.
+- **Remember:** *Good driving in synchronous mode proves correct decisions, not enough speed.*
+
+### Seeing
+
+#### From pixels to metres
+
+- **What:** a flat road and a known camera height turn a picture row into a distance:
+  `Z = fy * h / (v - cy)`.
+- **Why:** it needs no extra sensor. The alternatives are a second camera, radar, lidar or a depth network.
+- **Why far objects are uncertain:** the distance is a division by the number of rows below the horizon.
+  Far away this number is small, so one row changes much. One pixel is about 0.8 m at 20 m, and
+  about 3.4 m at 40 m. The error grows with the **square** of the distance.
+- **Here:** the median error for vehicles was 0.3 m below 10 m and 1.1 m at 30 to 45 m. Pedestrians
+  were worse, because they stand on a raised pavement and not on the road.
+- **Remember:** *One pixel costs centimetres nearby and metres far away.*
+
+#### Transfer learning
+
+- **What:** start from a network that already learned from everyday photos, then train it further on your own.
+- **Why:** edges, wheels and people look similar everywhere. Starting from nothing needs much more
+  data and time.
+- **Here:** the lane network (3.2 million parameters) trained in about 11 minutes on 3,897 pictures.
+  YOLO11n (2.6 million) needed 1.5 to 2.5 hours. Both fit in 4 GB of graphics memory.
+- **Remember:** *I did not teach the network to see. I taught it what to look for.*
+
+#### Segmentation and detection
+
+- **What:** segmentation labels every pixel. Detection draws a box around each object.
+- **Why both:** a lane is a long shape without a fixed size, so a box says little about it. For a car or a
+  person, a box is enough to know what it is and where it touches the road.
+- **Remember:** *Pixels for surfaces, boxes for things.*
+
+#### Simulated camera movement in training
+
+- **The problem:** all recorded pictures show a car driving neatly in the middle. A real controller drifts,
+  and the network would then see a view that it never learned.
+- **Name:** the training pictures and the pictures while driving have a different **distribution**. Small
+  errors then lead to stranger pictures and larger errors.
+- **Here:** training pictures were shifted by up to 1 m and turned by up to 10 degrees. In a test with such
+  views, the network kept its IoU of 0.935, while a fixed lane shape fell to 0.665.
+- **Remember:** *I also trained on views in which the car is not where it should be.*
+
+#### IoU, and why a trivial method belongs in the table
+
+- **What:** IoU is the overlap of two areas divided by their combined area.
+- **The trap:** a method that ignores the picture and always draws the same lane reached 0.766, because
+  most roads are straight. The OpenCV method had 0.779, so it was barely better than not looking.
+- **Here:** the network reached 0.935. We also measure the lane-centre error in metres, because that is
+  what the steering uses. Its median was 0.05 m.
+- **Remember:** *A score means nothing until you know what a trivial method gets.*
+
+#### Precision, recall and mAP
+
+- **Precision:** how many of the detections were right. **Recall:** how many of the real objects were found.
+- **They pull against each other:** a lower confidence limit finds more objects and raises more false
+  alarms. AP summarises this for all limits. mAP is the average over the classes.
+- **Why not only mAP:** an average hides things. mAP50 was 0.838, but pedestrians had 0.721 and red
+  lights 0.936. Distance matters even more: within 10 m, 95% of the pedestrians were found.
+- **Remember:** *Ask which objects were missed, not only how many.*
+
+#### Deciding what a label is
+
+- **What:** a label is an instruction to the network, so doubtful cases need a rule.
+- **Example:** traffic lights cut off by the picture edge are left out. The lit lamp may be outside, and the
+  network would learn to guess a colour from a dark housing.
+- **The same for hidden people:** a person behind a wall gets no label, or the network would learn to
+  imagine people.
+- **Remember:** *Only label what a careful human could see in the picture.*
+
+#### Tracking
+
+- **What:** connect the detections of one object over time. Here this is a small **Kalman filter**. It
+  predicts where the object should be, then corrects that with the new measurement. The less certain the
+  measurement, the smaller the correction.
+- **Why:** one picture gives a position, but not a speed. A detector also misses single pictures.
+- **The difficult choice:** how long should a lost object be remembered? If too short, the car forgets a person
+  who is still there. If too long, it brakes for nobody.
+- **Here:** normally 0.6 s, 4 s for something large right in front, and 7 s for a pedestrian who left at
+  the picture's edge. Each longer time was added after a collision.
+- **Remember:** *Not seen is not the same as not there.*
+
+### Deciding
+
+#### State machine
+
+- **What:** the car is in exactly one of four states: cruise, follow, stop or emergency brake.
+- **Why not a learned decision:** rules can be read, tested and explained. With a learned one, you would
+  need many examples of rare dangers.
+- **The price:** rules cover only what somebody thought of. Nobody thought of a house that looks
+  like a yellow lamp.
+- **Remember:** *Learning for seeing, clear rules for safety.*
+
+#### Hysteresis
+
+- **What:** a different limit for entering and for leaving a state, or a waiting time before a change. A
+  thermostat does the same, or it would switch on and off all the time.
+- **Here:** a light colour needs 2 pictures in a row, and the car leaves an emergency brake only after
+  10 calm pictures.
+- **What happens without it:** in drive 854 the answer beside a standing bus changed between "blocked" and
+  "free". Each "free" moved the car a little, until it touched the bus.
+- **Remember:** *Braking may be instant. Driving on must wait for certainty.*
+
+#### Braking distance and time to collision
+
+- **What:** braking distance is `v^2 / (2a)`, so double speed needs four times the distance. Time to
+  collision is distance divided by closing speed.
+- **Why the second one:** 10 m behind a car of the same speed is harmless. 10 m before a standing car
+  is not. Distance alone cannot tell these apart.
+- **Here:** an emergency brake starts when more than 5 m/s² would be needed, or when less than 1.2 s
+  remain.
+- **Remember:** *Danger is distance and closing speed together.*
+
+#### Stopping 10 m early
+
+- **The problem:** the traffic lights stand at the near side of the junction. From 4.5 m before it, none of
+  the 36 red lights that we checked was still in the picture.
+- **The choice:** wait 10 m before the junction, where the light stays visible, instead of guessing when it
+  turns green.
+- **What remains:** if the car must stop beyond that point, it can only remember the last colour. That
+  caused a red-light violation in both versions (822 and 890).
+- **Remember:** *Where the camera can see decides where the car must stop.*
+
+#### Checking the car, not the plan
+
+- **The failure:** the car detected a pedestrian and still hit them. The code looked for obstacles beside
+  the planned **line**. In a right turn the car was 0.6 m beside that line, and its front corner stuck out.
+- **Why not a wider strip:** the opposite lane is close. A wider strip would brake for every oncoming bus,
+  and false braking was already the most common problem.
+- **The fix:** simulate the area that the car's **body** will cover over the next 14 m, and check that. In the
+  staged turn the closest gap grew from 0.91 to 3.88 m.
+- **Remember:** *Detection is not enough. The geometry of the decision must also be right.*
+
+#### Prediction
+
+- **What:** ask where somebody will be when we get there, not where they are now.
+- **Here:** pedestrians are predicted for up to 2.5 s. Vehicles are not predicted sideways, because a box
+  that is cut off by the picture edge looks like sideways movement. In drive 863 a car crossed from the
+  right. It was seen from 17 m, but counted as "beside us" until it was too late.
+- **Remember:** *A position is only half of the information. The other half is the movement.*
+
+#### A second opinion can also be wrong
+
+- **The idea:** one network once called a red light green. So a simple check now looks at which lamp is
+  lit, and the more careful answer wins.
+- **What happened:** the check was right on 1,526 lights in Town01. In Town02, a beige house at sunset had
+  the colour of a yellow lamp. The network was right, the check was wrong, and the car waited at green.
+- **The lesson:** "choose the careful answer" is not free. It turns every false alarm of one part into a
+  false alarm of the whole car.
+- **Remember:** *A safety check needs its own test, on pictures it was not made for.*
+
+### Acting
+
+#### PID and Pure Pursuit
+
+- **PID:** the pedals follow the speed error. P reacts to the error now, I to an error that stays, D to its
+  change. Here `Kp = 0.6`, `Ki = 0.08`, and D is not needed.
+- **Integral windup:** while the car waits, the I part would keep growing and then push too hard. So
+  it is limited.
+- **Pure Pursuit:** steer along the circle that leads to a point ahead. A near point follows closely but
+  twitches; a far point is smooth but cuts corners. So the distance grows with speed, from 3 to 12 m.
+- **Alternative:** model predictive control plans many steps ahead and handles limits better. It needs a
+  model of the car and more computation. At 30 km/h the simple method had 0.04 m average error.
+- **Remember:** *I used the simplest controller whose error was small enough, and I measured it.*
+
+#### Testing one part at a time
+
+- **What:** the controllers first drove on perfect route points, without camera and traffic.
+- **Why:** if a car wobbles with both a new camera lane and a new controller, either could be the cause.
+- **Here:** ten routes gave 0.04 m on average and 0.50 m at worst. When the car later drifted by 0.97 m in a
+  bend, the controller was already cleared. The cause was in how the lane centre was calculated.
+- **Remember:** *First prove the hands, then add the eyes.*
+
+### Testing honestly
+
+#### Separate towns, separate recordings
+
+- **Leakage:** two neighbouring video pictures are almost the same. If one is used for training and the
+  other for testing, the test only checks memory. So we split by recording, never by single picture.
+- **A new town:** training and tuning use Town01, the test uses Town02. Lane IoU was 0.981 in the known
+  town and 0.935 in the new one. Only the second number says something about a new place.
+- **What it does not prove:** both towns have the same style. It says nothing about real roads.
+- **Remember:** *Test where the system could not have learned the answer.*
+
+#### Frozen code
+
+- **What:** the code was committed before the first test drive, and the test script refuses to continue
+  if it has changed.
+- **Why:** if you fix something in the middle of a test, the results describe a car that never existed. If you
+  fix it after the test and quote the same routes, you have learned the answers by heart.
+- **Here:** version 2 got 50 new routes. Its ideas came from failures in Town02, but all tuning was done in
+  Town01.
+- **Remember:** *First freeze, then measure, then explain.*
+
+#### Small numbers and ranges
+
+- **What:** 4 collisions in 19.6 km is 0.20 per km. With other luck it could have been 2 or 7. The 95% range
+  gives the rates that fit what we saw: 0.06 to 0.52.
+- **Comparing:** version 1 had 4 collisions and version 2 had 4. This does not prove that they are equally
+  safe, only that this test cannot tell them apart. To show that collisions were halved, we would need
+  about 600 drives for each version.
+- **What can be shown:** hard braking fell from 28 to 12. Such a difference would appear by luck only about
+  once in 80 comparisons.
+- **The same for night:** it had the worst score in version 1, 12 of 16, but the ranges overlap.
+- **Remember:** *I say what the numbers show, and also what they are too small to show.*
+
+#### More tests do not make a better car
+
+- More drives make the measurement more exact. The car itself improves only through changes: better
+  training pictures, better rules or more sensors.
+- **Remember:** *A better thermometer does not lower the fever.*
+
+#### A passing test can be a bad test
+
+- **Here:** in a staged test the car passed a pedestrian at 25 cm without reacting. The test only asked for
+  "no collision", so it passed. It now also demands 1 m of space.
+- **Remember:** *Test for what you want, not only against the worst case.*
+
+#### Correcting test data fairly
+
+- **Here:** the first lane score in Town02 was 0.816. The labels were wrong, because the visible road is
+  0.22 m above the map. The corrected score was 0.935.
+- **Why that was fair:** the proof came from the yellow paint in the pictures and not from the network.
+  The network stayed unchanged, and all test labels were recorded again, not only the bad ones.
+- **Remember:** *Correct the test only with a proof that does not need your model.*
+
+### Finding causes
+
+#### Seeds and repeatable errors
+
+- **What:** a seed fixes the random choices, so the same number gives the same route and settings.
+- **Here:** CARLA crashed in Town02 at picture 48, every time with the same seed. So we could change one
+  thing at a time until the crash was gone. The cause was the map at Low quality.
+- **Limit:** the same seed does not repeat every detail. Traffic can differ slightly.
+- **Remember:** *Make it repeatable first. Then change one thing at a time.*
+
+#### One accident, several causes
+
+- **Here:** the car braked for a bus, stopped, and then drove into it. First, every object was treated as at
+  most 2.4 m wide, so the rear of the bus did not count. Second, the detector did not recognise a bus
+  that filled the picture, and the car forgot it after 0.6 s.
+- **The lesson:** the first cause explained the late braking, but not why the car started again. Ask "why" until
+  every part of the event is explained, then write one test for each cause.
+- **Remember:** *A fix is finished when a test fails without it.*
+
+### What I would do next
+
+| Step | What it would solve |
+|---|---|
+| Side cameras or a wider view | People and cars from the side (822, 863, 897), old green lights (890) |
+| Predict vehicles sideways, only while the whole box is visible | Crossing cars (863) |
+| Compare only the three lamp positions | Waiting at green (859) |
+| Wait one second before moving after "free" | Creeping into a bus (854) |
+| Check "too late to stop" again when the speed drops | Passing red (870) |
+| Many more test drives | Knowing whether the changes really help |
+
+None of this is built. [future_work.md](future_work.md) has the full list with reasons and costs.
 
 ## 13. Glossary
 

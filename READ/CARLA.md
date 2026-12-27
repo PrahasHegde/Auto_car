@@ -758,6 +758,38 @@ For OpenStreetMap, `C:\CARLA\PythonAPI\util\osm_to_xodr.py` turns an `.osm` file
 > We have **not** tried custom maps on this laptop. Changing the world inside a running server
 > has crashed CARLA here, so save your work first.
 
+### Without a source build: place and paint
+
+You can still change how a town looks. CARLA can place its own models at any size, and paint some of
+them, while it is running:
+
+<!-- not run here -->
+```python
+library = world.get_blueprint_library()
+wall = library.find("static.prop.mesh")
+wall.set_attribute("mesh_path", "/Game/Carla/Static/Other/SM_Plane.SM_Plane")
+wall.set_attribute("scale", "2.0")
+
+before = set(world.get_names_of_all_objects())
+actor = world.spawn_actor(wall, carla.Transform(carla.Location(x=-44, y=190, z=10)))
+world.tick()
+names = sorted(set(world.get_names_of_all_objects()) - before)      # the new object
+
+picture = carla.TextureColor(64, 64)
+for y in range(64):
+    for x in range(64):
+        picture.set(x, y, carla.Color(122, 117, 106, 255))
+world.apply_color_texture_to_objects(names, carla.MaterialParameter.Diffuse, picture)
+```
+
+- Only models whose material has a colour texture can be painted. You find out by trying.
+- `world.get_environment_objects(label)` lists the houses, trees and walls of the town, and
+  `world.enable_environment_objects(ids, False)` hides them.
+- At Low quality, small objects far away are not drawn. `start_carla.py --video` raises that distance.
+
+This is how the Munich landmarks were made: see [landmarks.py](../src/sim/landmarks.py) and the
+[developer guide](developer_guide.md).
+
 ## 16. Record and replay
 
 CARLA can record the positions of all actors to a small file and play it back. This is useful for
@@ -778,6 +810,12 @@ client.replay_file(r"C:\carla_av\runs\my_drive.log", 0.0, 0.0, 0)   # start, len
 
 It records movement, not pictures. For a video, save camera pictures with OpenCV, as `--video` does
 in [drive.py](../scripts/drive.py).
+
+A replay can also be filmed again with better cameras. [demo_render.py](../scripts/demo_render.py) does
+this for the demo video. Two things to know. The replay
+creates **new** actors, so find the car again by its `role_name`. And when a recording also held
+hundreds of placed parts, CARLA brought back **no vehicles at all**. [recording.py](../src/sim/recording.py)
+removes such parts from a copy of the file.
 
 ## 17. Speed and memory
 
@@ -830,6 +868,8 @@ second and all programs together used 2.4 GB of graphics memory.
 | Routes from waypoints | [routes.py](../src/sim/routes.py) |
 | Driving and scoring | [drive.py](../src/sim/drive.py) |
 | Staged dangers | [run_scenarios.py](../scripts/run_scenarios.py) |
+| Placing and painting buildings | [landmarks.py](../src/sim/landmarks.py) |
+| Filming a replay | [demo_render.py](../scripts/demo_render.py) |
 
 You can use `CarlaSession` in your own scripts. It does steps 1 and 6 of the first program for you.
 

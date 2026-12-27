@@ -1,6 +1,6 @@
 # Project plan: camera-based self-driving in CARLA
 
-Status: plan and decisions D1-D4 approved. **All phases, 0 to 6, are complete.**
+Status: plan and decisions D1-D4 approved. **All phases, 0 to 6, version 2 and the demo video are complete.**
 
 ## 1. Goal
 
@@ -190,7 +190,7 @@ updated `developer_guide.md`, a commit, and then a stop until you say "next phas
 - **Done when:** IoU and FPS are reported for both, split by weather.
 
 ### Phase 3: Objects
-- Fine-tune YOLO11n with CARLA closed. Provide a Colab notebook.
+- Fine-tune YOLO11n with CARLA closed.
 - **Done when:** mAP per class is reported on Town02, including weak classes.
 
 ### Phase 4: Control
@@ -211,6 +211,19 @@ updated `developer_guide.md`, a commit, and then a stop until you say "next phas
 - Failed and timed-out runs are included, never dropped.
 - Write the README and the demo-video script.
 - **Done when:** one command regenerates every table and plot from the CSV.
+
+### Version 2: fixes and a second test
+- Fix causes found in Phase 6, tuned in Town01 only, then freeze the code again.
+- 50 new seeded runs (850 to 899) on Town02, reported next to version 1.
+- **Status:** done. Hard braking roughly halved. Safety did not measurably improve.
+
+### Munich landmarks and demo video (only for show)
+- Simplified New Town Hall, Mariensäule, Fischbrunnen, Frauenkirche, Siegestor, BMW tower and Olympic
+  Tower, built from CARLA's own models in Town02. No test uses them.
+- A Full HD video with the working scenes, the results of both versions and two failures.
+- **Status:** done.
+
+A third version was considered and not started. The ideas are in [future_work.md](future_work.md).
 
 ## 6. How the metrics are defined
 

@@ -5,7 +5,8 @@ senior autonomous-driving engineer and mentor. See `READ/PLAN.md` for phases, op
 decisions and metric definitions.
 
 **Current state: plan and decisions D1-D4 approved. All phases (0 to 6) and version 2
-of the driving code are complete and tested. Only start new work when the user asks.**
+of the driving code are complete and tested, and so are the Munich landmarks and the demo video.
+The user declined a version 3; ideas are in `READ/future_work.md`. Only start new work when the user asks.**
 
 ## Environment
 - Windows 11, Ryzen 7 6800H, 16 GB RAM, RTX 3050 Ti Laptop with 4 GB VRAM.
@@ -13,6 +14,8 @@ of the driving code are complete and tested. Only start new work when the user a
 - Always start CARLA with `scripts/start_carla.py`. It opens the right town and limits
   texture memory through CARLA's user `Engine.ini`. A plain start loads Town10HD and can
   use up all memory. CARLA ignores a map name on the command line.
+- `--video` (start_carla) and `--munich` (drive) are only for show. Never use them for a test.
+- A recording that holds the landmark parts replays without vehicles. `demo_render.py` handles this.
 - Use DirectX 12. DirectX 11 crashes when a camera is attached.
 - To change town, restart CARLA with `--town` and set `world.town` to match. Never call
   `load_world`; it can crash the server at Low quality.

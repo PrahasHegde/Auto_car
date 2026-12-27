@@ -118,17 +118,17 @@ def drive_shot(write, folder: Path, scene: str, start: float, end: float, title:
 
 
 def title_shot(write, folder: Path, scene: str, start: float, seconds: float) -> None:
-    for number, picture in clip(folder, scene, "chase"):
+    for number, picture in clip(folder, scene, "front"):
         t = number / RATE - start
         if not 0 <= t < seconds:
             continue
         image = Image.fromarray(picture[:, :, ::-1])
-        shade = np.linspace(1, 0, H)[:, None] ** 2 * 230
+        shade = np.clip(np.linspace(-1.1, 1.9, H), 0, 1)[:, None] * 225  # dark at the bottom
         dark = Image.new("RGB", SIZE, BACK)
         image = Image.composite(dark, image, Image.fromarray(np.tile(shade, (1, W)).astype(np.uint8)))
         d = ImageDraw.Draw(image)
-        d.text((80, 80), "This car drives itself with one camera", font=font(84, True), fill=INK)
-        d.text((84, 200), "Lanes, traffic lights, cars and pedestrians. In the CARLA simulator.",
+        d.text((80, 790), "This car drives itself with one camera", font=font(84, True), fill=INK)
+        d.text((84, 910), "Lanes, traffic lights, cars and pedestrians. In the CARLA simulator.",
                font=font(42), fill=SOFT)
         write(image)
 
@@ -176,34 +176,39 @@ def diagram_shot(write, seconds: float) -> None:
 
 
 def results_shot(write, seconds: float) -> None:
-    r = json.loads((ROOT / "docs/results/evaluation.json").read_text(encoding="utf-8"))["all"]
-    kinds = r["collisions_by_kind"]
-    tiles = [(f"{r['completed']} of {r['runs']}", "routes completed", GREEN),
-             (f"{r['clean']} of {r['runs']}", "with no collision or\nred-light violation", GREEN),
-             (str(r["collisions"]), f"collisions in {r['km']:.0f} km\n({kinds['walker']} pedestrians, "
-              f"{kinds['vehicle']} truck)", RED),
-             (f"{r['red_violations']} of {r['red_lights_met']}", "red lights passed", ORANGE)]
+    old, new = (json.loads((ROOT / "docs/results" / name).read_text(encoding="utf-8"))["all"]
+                for name in ("evaluation.json", "v2/evaluation.json"))
+    kinds = new["collisions_by_kind"]
+    tiles = [(f"{new['completed']} of {new['runs']}", "routes completed", GREEN,
+              f"{old['completed']} of {old['runs']}"),
+             (f"{new['clean']} of {new['runs']}", "with no collision or\nred-light violation", GREEN,
+              f"{old['clean']} of {old['runs']}"),
+             (str(new["collisions"]), f"collisions in {new['km']:.0f} km\n({kinds['vehicle']} vehicles, "
+              f"{kinds['walker']} pedestrian)", RED, f"{old['collisions']} in {old['km']:.0f} km"),
+             (f"{new['red_violations']} of {new['red_lights_met']}", "red lights passed", ORANGE,
+              f"{old['red_violations']} of {old['red_lights_met']}")]
     for _ in range(round(seconds * RATE)):
         image, d = card()
         d.text((80, 90), "The final test", font=font(76, True), fill=INK)
-        d.text((82, 200), "50 routes in a town where it had never driven: clear, rain and night",
+        d.text((82, 200), "50 routes in a town that it was not trained in: clear, rain and night",
                font=font(40), fill=SOFT)
-        for i, (number, text, colour) in enumerate(tiles):
+        for i, (number, text, colour, before) in enumerate(tiles):
             x = 80 + i * 450
-            d.rounded_rectangle((x, 380, x + 410, 760), 20, fill=(30, 37, 48))
-            d.rectangle((x + 34, 420, x + 104, 428), fill=colour)
-            d.text((x + 32, 450), number, font=font(84, True), fill=INK)
-            d.multiline_text((x + 34, 590), text, font=font(34), fill=SOFT, spacing=8)
+            d.rounded_rectangle((x, 350, x + 410, 780), 20, fill=(30, 37, 48))
+            d.rectangle((x + 34, 390, x + 104, 398), fill=colour)
+            d.text((x + 32, 420), number, font=font(84, True), fill=INK)
+            d.multiline_text((x + 34, 555), text, font=font(34), fill=SOFT, spacing=8)
+            d.text((x + 34, 700), f"Version 1: {before}", font=font(30), fill=SOFT)
         d.text((80, 860), "The code was frozen before the test, and every run counts.",
                font=font(36), fill=SOFT)
         write(image)
 
 
 def failures_shot(write, seconds: float) -> None:
-    parts = [(829, 87.2, "Calls a red light green"), (818, 109.4, "Misjudges a pedestrian in a turn")]
+    parts = [(859, 60.0, "Waits although the light is green"), (863, 45.0, "Hits a crossing car")]
     videos = []
     for seed, start, _ in parts:
-        video = cv2.VideoCapture(f"C:/carla_av/runs/phase6/seed{seed}/seed{seed}.mp4")
+        video = cv2.VideoCapture(f"C:/carla_av/runs/evaluation_v2/seed{seed}/seed{seed}.mp4")
         video.set(cv2.CAP_PROP_POS_FRAMES, round(start * RATE))
         videos.append(video)
     size = (860, 484)
@@ -227,6 +232,8 @@ def end_shot(write, seconds: float) -> None:
                anchor="mm")
         d.text((W // 2, 960), "Simulator and 3D assets: CARLA team (assets CC-BY)", font=font(32),
                fill=SOFT, anchor="mm")
+        d.text((W // 2, 1010), "The Munich landmarks are simplified copies, added only for this video. "
+               "They were not in any test.", font=font(32), fill=SOFT, anchor="mm")
         write(image)
 
 
