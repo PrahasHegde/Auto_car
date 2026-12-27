@@ -63,7 +63,8 @@ def main() -> int:
     name = "objects_quick" if args.quick else "objects"
     last = runs / name / "weights" / "last.pt"
     if args.resume:
-        YOLO(str(last)).train(trainer=LowMemoryTrainer, resume=True)
+        extra = {} if args.workers is None else {"workers": args.workers}
+        YOLO(str(last)).train(trainer=LowMemoryTrainer, resume=True, **extra)
     else:
         size = args.image_size or model_cfg["image_size"]
         options = {"batch": cfg.pop("batch_size"), "imgsz": size, **cfg}
