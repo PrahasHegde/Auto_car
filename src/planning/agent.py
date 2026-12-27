@@ -38,6 +38,7 @@ class Observation:
 class CarConfig:
     front_m: float
     half_width_m: float
+    tyre_inset_m: float
 
 
 @dataclass(frozen=True)
@@ -124,13 +125,30 @@ class DrivingAgent:
                 along, side = self._on_route(np.array([x, y]))
                 lights.append(SeenLight(d.name[6:], along, side, z, d.confidence))
             else:
-                z = cam.road_distance(bottom, obs.pitch_rad)
-                if z < self.cfg.path.range_m + 10:
-                    x, y = self._to_world(z + cam.forward_m, cam.right(middle, z), obs.pose)
-                    half = min(1.2, (right - left) / 2 / cam.focal * z)
+                road = z = cam.road_distance(bottom, obs.pitch_rad)  # where it touches the road
+                if d.name == "vehicle":
+                    z = max(z - self.cfg.car.tyre_inset_m, 0.5)
+                if z < self.cfg.path.range_m + 10 and not self._is_beside(d, road):
+                    x, y = self._to_world(z + cam.forward_m, cam.right(middle, road), obs.pose)
+                    half = min(1.2, (right - left) / 2 / cam.focal * road)
                     obstacles.append(Measurement(x, y, half, z, d.name, d.box))
             distances.append(z)
         return obstacles, lights, distances
+
+    def _is_beside(self, d: Detection, distance: float) -> bool:
+        """Whether an object is next to the car rather than in front of it.
+
+        When a side of the picture cuts its box, the visible part says little about its real
+        position. Check only whether it reaches into the width of our own car. A walker's box is
+        trusted until the bottom of the picture cuts it as well.
+        """
+        cam = self.camera
+        left, _, right, bottom = d.box
+        if d.name != "vehicle" and bottom < cam.height - 2:
+            return False
+        reach = cam.focal * self.cfg.car.half_width_m / distance
+        return ((left <= 2 and right < cam.width / 2 - reach)
+                or (right >= cam.width - 2 and left > cam.width / 2 + reach))
 
     def _on_route(self, point: np.ndarray) -> tuple[float, float]:
         """Position of a world point along the route ahead, and metres to the right of it."""
@@ -156,11 +174,14 @@ class DrivingAgent:
             inside = abs(side) < free
             heading = self.route.heading_at(min(along, self.route.length))
             v_along = t.velocity[0] * math.cos(heading) + t.velocity[1] * math.sin(heading)
-            if not inside and t.hits >= cfg.path.min_predict_hits:
+            # Only walkers: the box of a passing car shrinks at the picture's edge, which looks
+            # like sideways movement.
+            walker = max(t.labels, key=t.labels.get) == "pedestrian"
+            if not inside and walker and t.hits >= cfg.path.min_predict_hits:
                 v_side = -t.velocity[0] * math.sin(heading) + t.velocity[1] * math.cos(heading)
-                wait = min(cfg.path.prediction_s, max(gap, 0.0) / max(speed, 1.0))
-                later = side + v_side * wait
-                # Only something slow across the road, such as a walker, and moving towards us.
+                # Until the whole car has passed, not only its front.
+                wait = (max(gap, 0.0) + 2 * cfg.car.front_m) / max(speed, 1.0)
+                later = side + v_side * min(cfg.path.prediction_s, wait)
                 inside = abs(v_side) > 0.4 and (abs(later) < free or side * later < 0)
             if inside and (best is None or gap < best.gap_m):
                 best, best_id = Lead(gap, v_along if t.hits >= cfg.path.min_predict_hits else 0.0), t.id

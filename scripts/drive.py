@@ -59,7 +59,8 @@ def main() -> int:
     parser.add_argument("--routes", type=int, default=1)
     parser.add_argument("--seed", type=int, default=500)
     parser.add_argument("--length", type=float, default=400.0)
-    parser.add_argument("--weather", default="clear_day")
+    parser.add_argument("--weather", nargs="+", default=["clear_day"],
+                        help="one or more names, used in turn, or 'all'")
     parser.add_argument("--vehicles", type=int, default=20)
     parser.add_argument("--walkers", type=int, default=30)
     parser.add_argument("--show", action="store_true", help="live window; press q to stop")
@@ -72,14 +73,16 @@ def main() -> int:
     driving = load_driving_config(ROOT / "configs" / "driving.yaml")
     control = load_control_config(ROOT / "configs" / "control.yaml")
     data = load_dataset_config(ROOT / "configs" / "dataset.yaml")
-    if args.weather not in data.weathers:
-        parser.error(f"--weather must be one of {', '.join(data.weathers)}")
-    weather = data.weathers[args.weather]
+    names = list(data.weathers) if args.weather == ["all"] else args.weather
+    if unknown := set(names) - set(data.weathers):
+        parser.error(f"unknown weather {unknown}; choose from {', '.join(data.weathers)}")
     out = args.out or Path(sim.output.root) / f"drive_{datetime.now():%Y%m%d_%H%M%S}"
     models = load_models()
     results = []
     out.mkdir(parents=True, exist_ok=True)
     for seed in range(args.seed, args.seed + args.routes):
+        weather_name = names[(seed - args.seed) % len(names)]
+        weather = data.weathers[weather_name]
         with CarlaSession(sim) as session:  # a fresh session, so routes cannot affect each other
             index, pose = start_pose(session, seed)
             session.config = replace(sim, ego=replace(sim.ego, spawn_index=index))
@@ -119,7 +122,7 @@ def main() -> int:
                 wall = time.perf_counter() - begin
         rows = result.rows
         summary = {
-            "seed": seed, "town": args.town, "weather": args.weather, "vehicles": cars,
+            "seed": seed, "town": args.town, "weather": weather_name, "vehicles": cars,
             "walkers": people, "outcome": result.outcome,
             "completion": round(min(1.0, result.driven_m / (result.route_m - 2.0)), 4),
             "driven_m": round(result.driven_m, 1), "sim_time_s": round(rows[-1]["time_s"], 1),
@@ -131,10 +134,12 @@ def main() -> int:
             "cross_track_max_m": round(max(abs(r["cross_track_m"]) for r in rows), 3),
             "agent_fps": round(1000 / float(np.mean(result.agent_ms)), 1),
             "loop_fps": round(len(rows) / wall, 1),
-            "distance_error": distance_errors(result.distance_pairs),
+            "distance_error": {k: distance_errors([p[1:] for p in result.distance_pairs if p[0] == k])
+                               for k in ("vehicle", "walker")},
+            "distance_pairs": [[k, round(t, 2), round(e, 2)] for k, t, e in result.distance_pairs],
         }
         results.append(summary)
-        log.info("%s", json.dumps(summary))
+        log.info("%s", json.dumps({k: v for k, v in summary.items() if k != "distance_pairs"}))
         with (out / f"seed{seed}.csv").open("w", newline="", encoding="utf-8") as handle:
             table = csv.DictWriter(handle, rows[0].keys())
             table.writeheader()

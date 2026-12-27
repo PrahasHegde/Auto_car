@@ -54,6 +54,18 @@ def test_lane_centre_when_one_edge_is_outside_the_picture():
     assert len(near) and np.allclose(near[:, 1], 2.0, atol=0.1)
 
 
+def test_lane_centre_in_a_left_bend_with_the_left_edge_outside_the_picture():
+    # Lane centre on a circle of radius 9 m around (0, -9), so it starts straight ahead.
+    mask = np.zeros((360, 640), bool)
+    columns = np.arange(640) + 0.5
+    for row in range(190, 360):
+        z = CAMERA.road_distance(row + 0.5)
+        radius = np.hypot(z + CAMERA.forward_m, (columns - 320) / 320 * z + 9)
+        mask[row] = (radius > 7) & (radius < 11) & ((columns - 320) / 320 * z > -9)
+    target = point_at_radius(lane_centre(mask, CAMERA, CFG.lane), 5.0)
+    assert np.hypot(target[0], target[1] + 9) == pytest.approx(9.0, abs=0.25)
+
+
 def test_empty_mask_gives_no_target():
     assert point_at_radius(lane_centre(np.zeros((360, 640), bool), CAMERA, CFG.lane), 6.0) is None
 
@@ -200,6 +212,30 @@ def test_agent_ignores_an_object_on_the_pavement():
     left = 320 + 320 * 5.0 / 10.0  # 5 m to the right
     _, debug = run_agent([Detection(1, 0.9, (left, 180.0, left + 20, bottom))])
     assert debug.decision.state is State.CRUISE
+
+
+def test_agent_ignores_a_car_passing_beside_it_but_not_one_right_in_front():
+    beside = Detection(0, 0.9, (0.0, 150.0, 178.0, 360.0))
+    assert run_agent([beside])[1].decision.state is State.CRUISE
+    in_front = Detection(0, 0.9, (0.0, 100.0, 420.0, 360.0))
+    assert run_agent([in_front])[1].decision.state is State.EMERGENCY_BRAKE
+
+
+def test_agent_brakes_for_a_walker_about_to_step_in_front_of_it():
+    class Walker(FakeObjects):
+        side = 4.6
+
+        def detect(self, image):
+            self.side -= 1.5 * DT
+            z, middle = 10.0, 320 + 320 * self.side / 10.0
+            return [Detection(1, 0.9, (middle - 8, 170.0, middle + 8, 180 + 320 * 1.6 / z))]
+
+    points = np.stack([np.arange(0, 100.0), np.zeros(100)], 1)
+    agent = DrivingAgent(Route(points, np.zeros(100, bool)), CAMERA, CFG, CONTROL, DT, FakeLane(),
+                         Walker([]))
+    obs = Observation(np.zeros((360, 640, 3), np.uint8), Pose(5.0, 0.0, 0.0), 0.0, 8.0)
+    states = [agent.step(obs)[1].decision.state for _ in range(20)]
+    assert states[-1] in (State.FOLLOW, State.EMERGENCY_BRAKE)  # while still 3 m to the side
 
 
 def test_agent_stops_for_our_red_light():

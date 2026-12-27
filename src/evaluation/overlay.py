@@ -16,11 +16,12 @@ _BOX = {"vehicle": (224, 125, 37), "pedestrian": (48, 114, 244), "light_red": (5
 SCALE = 2
 
 
-def _text(image, text, x, y, size=0.55, color=(255, 255, 255), thick=1):
-    cv2.putText(image, text, (int(x), int(y)), cv2.FONT_HERSHEY_SIMPLEX, size, (0, 0, 0),
-                thick + 2, cv2.LINE_AA)
-    cv2.putText(image, text, (int(x), int(y)), cv2.FONT_HERSHEY_SIMPLEX, size, color, thick,
-                cv2.LINE_AA)
+def _text(image, text, x, y, size=0.55, back=None, thick=1):
+    if back is not None:
+        (w, h), low = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, size, thick)
+        cv2.rectangle(image, (int(x) - 2, int(y) - h - 3), (int(x) + w + 2, int(y) + low), back, -1)
+    cv2.putText(image, text, (int(x), int(y)), cv2.FONT_HERSHEY_SIMPLEX, size, (255, 255, 255),
+                thick, cv2.LINE_AA)
 
 
 def draw(image: np.ndarray, debug: Debug, command: Command, speed: float, camera: CameraGeometry,
@@ -34,7 +35,7 @@ def draw(image: np.ndarray, debug: Debug, command: Command, speed: float, camera
         x1, y1, x2, y2 = (int(v * SCALE) for v in d.box)
         cv2.rectangle(view, (x1, y1), (x2, y2), _BOX[d.name], 4 if d.box == lead_box else 2)
         where = f" {distance:.0f} m" if np.isfinite(distance) else ""
-        _text(view, d.name.replace("light_", "") + where, x1, max(16, y1 - 6), 0.5)
+        _text(view, d.name.replace("light_", "") + where, x1, max(62, y1 - 6), 0.5, (60, 60, 60))
 
     forward, right = debug.target
     z = forward - camera.forward_m
@@ -53,6 +54,7 @@ def draw(image: np.ndarray, debug: Debug, command: Command, speed: float, camera
                 f"light: {debug.colour or '-'}   ahead: {lead}   steering by: {debug.steer_source}",
           286, 29)
     bottom = view.shape[0]
+    cv2.rectangle(view, (0, bottom - 36), (view.shape[1], bottom), (25, 25, 25), -1)
     _text(view, f"steer {command.steer:+.2f}  throttle {command.throttle:.2f}  "
-                f"brake {command.brake:.2f}   {note}", 12, bottom - 14)
+                f"brake {command.brake:.2f}   {note}", 12, bottom - 12)
     return view

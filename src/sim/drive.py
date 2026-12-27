@@ -36,7 +36,7 @@ class DriveResult:
     red_lights_met: int = 0
     red_violations: list[dict] = field(default_factory=list)
     rows: list[dict] = field(default_factory=list)
-    distance_pairs: list[tuple[float, float]] = field(default_factory=list)
+    distance_pairs: list[tuple[str, float, float]] = field(default_factory=list)
     agent_ms: list[float] = field(default_factory=list)
 
 
@@ -63,7 +63,7 @@ def lights_on_route(world: carla.World, route: Route) -> dict[float, carla.Traff
 
 
 def true_boxes(actors: list[carla.Actor], camera: carla.Actor, geometry: CameraGeometry
-               ) -> list[tuple[tuple[float, float, float, float], float]]:
+               ) -> list[tuple[str, tuple[float, float, float, float], float]]:
     """Picture box and true distance of every actor in front of the camera."""
     matrix = np.array(camera.get_transform().get_inverse_matrix())
     result = []
@@ -77,7 +77,7 @@ def true_boxes(actors: list[carla.Actor], camera: carla.Actor, geometry: CameraG
         box = (max(u.min(), 0), max(v.min(), 0), min(u.max(), geometry.width),
                min(v.max(), geometry.height))
         if box[2] > box[0] and box[3] > box[1]:
-            result.append((box, float(points[0].min())))
+            result.append((actor.type_id.split(".")[0], box, float(points[0].min())))
     return result
 
 
@@ -185,13 +185,13 @@ class RouteDrive:
         if step % 10 == 0 and debug.detections:
             actors = [a for a in self.session.world.get_actors()
                       if a.type_id.startswith(("vehicle.", "walker.")) and a.id != self.ego.id]
-            for box, true_m in true_boxes(actors, self.camera.actor, self.geometry):
+            for kind, box, true_m in true_boxes(actors, self.camera.actor, self.geometry):
                 scored = [(box_iou(box, d.box), distance)
                           for d, distance in zip(debug.detections, debug.distances)
                           if not d.name.startswith("light_") and d.box[3] < self.geometry.height - 2]
                 best = max(scored, default=(0.0, 0.0))
                 if best[0] > 0.6 and math.isfinite(best[1]):
-                    self.result.distance_pairs.append((true_m, best[1]))
+                    self.result.distance_pairs.append((kind, true_m, best[1]))
 
 
 def place_ego(session: CarlaSession, ego: carla.Vehicle, camera: Camera, pose: carla.Transform,

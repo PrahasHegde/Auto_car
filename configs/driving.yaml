@@ -2,6 +2,7 @@
 car:
   front_m: 2.4               # from the car's centre to its front bumper
   half_width_m: 1.0
+  tyre_inset_m: 0.7          # a car's tyres touch the road this far inside its bumper
 
 lane:
   width_m: 4.0
@@ -27,7 +28,7 @@ tracking:
 path:
   margin_m: 0.4              # free space wanted on each side of the car
   range_m: 45.0
-  prediction_s: 1.5          # expect moving objects to continue for this long
+  prediction_s: 2.5          # expect a walker to continue for at most this long
   min_predict_hits: 8
 
 light:
