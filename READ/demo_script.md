@@ -63,4 +63,5 @@ $py = "C:\carla_av\venv\Scripts\python.exe"
 - Keep the failures. They show that you measured honestly.
 - Keep the credit to the CARLA team, and the note about the landmarks.
 
-The small version is under 100 MB, so you can attach it to a GitHub release and link it in the README.
+The small version is attached to the [GitHub release v2.0](https://github.com/PrahasHegde/Auto_car/releases/tag/v2.0), and the README links to it. To
+replace it: `gh release upload v2.0 video\demo_small.mp4 --clobber`.

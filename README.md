@@ -4,7 +4,10 @@ A simulated car that drives with **one RGB camera**. It follows a route, keeps i
 lights, and brakes for vehicles and pedestrians. It was trained and tuned in one town and tested on
 50 new routes in another.
 
-![The car drives past simplified Munich landmarks](docs/images/demo.gif)
+[![The car drives past simplified Munich landmarks](docs/images/demo.gif)](https://github.com/PrahasHegde/Auto_car/releases/download/v2.0/demo_small.mp4)
+
+**[Watch the demo video](https://github.com/PrahasHegde/Auto_car/releases/download/v2.0/demo_small.mp4)** (54 seconds, Full HD, 38 MB) or see the
+[release page](https://github.com/PrahasHegde/Auto_car/releases/tag/v2.0).
 
 *From the demo video, replayed in HD. Green: the lane found by the network. The Munich landmarks are
 simplified models, added only for the video.*
