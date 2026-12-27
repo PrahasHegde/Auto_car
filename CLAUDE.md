@@ -4,8 +4,9 @@ Camera-based self-driving stack in CARLA, built as a resume project. Act as a
 senior autonomous-driving engineer and mentor. See `PLAN.md` for phases, open
 decisions and metric definitions.
 
-**Current state: plan and decisions D1-D4 approved. Phases 0 to 2 are complete. Wait for
-the user to say "next phase" before starting Phase 3.**
+**Current state: plan and decisions D1-D4 approved. Phases 0 to 2 are complete, Phase 3 is in
+progress. On 2026-12-27 the user approved Phases 4 and 5 in advance: finish and report each phase,
+then continue. Stop after Phase 5 and wait for "next phase" before starting Phase 6.**
 
 ## Environment
 - Windows 11, Ryzen 7 6800H, 16 GB RAM, RTX 3050 Ti Laptop with 4 GB VRAM.
