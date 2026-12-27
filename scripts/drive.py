@@ -124,6 +124,7 @@ def main() -> int:
         summary = {
             "seed": seed, "town": args.town, "weather": weather_name, "vehicles": cars,
             "walkers": people, "outcome": result.outcome,
+            "route_m": round(result.route_m, 1),
             "completion": round(min(1.0, result.driven_m / (result.route_m - 2.0)), 4),
             "driven_m": round(result.driven_m, 1), "sim_time_s": round(rows[-1]["time_s"], 1),
             "collisions": result.collisions, "red_lights_met": result.red_lights_met,

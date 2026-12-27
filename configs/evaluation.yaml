@@ -1,0 +1,12 @@
+# Phase 6: the final test. Nothing in src/, configs/ or scripts/drive.py may change after its first run.
+town: Town02
+first_seed: 800
+length_m: 400.0
+vehicles: 20
+walkers: 30
+timeout_s: 1800              # real time for one run, after which the simulator is assumed to hang
+max_attempts: 3              # only for simulator failures; a bad drive is never repeated
+groups:                      # each group uses its weathers in turn
+  clear: {runs: 17, weathers: [clear_day, clear_sunset]}
+  rain:  {runs: 17, weathers: [rain_day, rain_sunset]}
+  night: {runs: 16, weathers: [clear_night, rain_night]}
