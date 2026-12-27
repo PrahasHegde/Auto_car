@@ -64,11 +64,11 @@ def main() -> int:
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     config = yaml.safe_load((ROOT / "configs" / "evaluation.yaml").read_text(encoding="utf-8"))
-    out = Path(load_config(DEFAULT_CONFIG).output.root) / "phase6"
-    table = ROOT / "docs" / "results" / "evaluation_runs.csv"
+    out = Path(load_config(DEFAULT_CONFIG).output.root) / f"evaluation_{config['name']}"
+    table = ROOT / "docs" / "results" / config["name"] / "evaluation_runs.csv"
     if args.rehearse:
         config |= {"town": "Town01", "first_seed": 700}
-        out = out.with_name("phase6_rehearsal")
+        out = out.with_name("evaluation_rehearsal")
         table = out / "evaluation_runs.csv"
     runs = plan_runs(config)[:args.rehearse]
     rows = read_rows(table)

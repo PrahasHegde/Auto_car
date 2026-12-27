@@ -49,6 +49,9 @@ class PathConfig:
     range_m: float
     prediction_s: float
     min_predict_hits: int
+    walker_max_mps: float
+    other_lane_m: float
+    free_beyond_m: list[float]
     oncoming_mps: float
     oncoming_width_m: float
 
@@ -175,37 +178,67 @@ class DrivingAgent:
 
     # -- planning -----------------------------------------------------------------------
 
-    def _outline(self, t: Track, v_along: float) -> np.ndarray:
+    def _lane_free_beyond(self, front_at: float, obs: Observation, mask: np.ndarray) -> bool:
+        """Whether the camera sees our own lane, in the car's full width, past a vehicle's front.
+
+        A vehicle standing across our lane would hide it.
+        """
+        low, high = self.cfg.path.free_beyond_m
+        half = self.cfg.car.half_width_m
+        for along in np.arange(front_at + low, front_at + high + 0.1, 1.0):
+            if along > self.route.length:
+                return False
+            x, y = self.route.point_at(along)
+            heading = self.route.heading_at(along)
+            for side in np.linspace(-half, half, 5):
+                world = (x - side * math.sin(heading), y + side * math.cos(heading))
+                spot = self.camera.pixel(*to_vehicle_frame(np.array(world), obs.pose), obs.pitch_rad)
+                if spot is None or not mask[int(spot[1]), int(spot[0])]:
+                    return False
+        return True
+
+    def _outline(self, t: Track, beside: bool) -> np.ndarray:
         """Points on the visible edge of an object.
 
-        The box of an oncoming truck covers its front and its long side. Its far end is drawn as
+        The box of a truck in the other lane covers its front and its long side. Its far end is drawn as
         if it were as close as the front, which puts it into our lane. So use only its front.
         """
         points = t.outline()
-        if v_along > -self.cfg.path.oncoming_mps:
+        if not beside:
             return points
         outer = points[0] if abs(self._on_route(points[0])[1]) > abs(self._on_route(points[-1])[1]) \
             else points[-1]
         return points[np.linalg.norm(points - outer, axis=1) <= self.cfg.path.oncoming_width_m]
 
-    def _find_lead(self, tracks: list[Track], speed: float, sweep: Sweep
+    def _find_lead(self, tracks: list[Track], obs: Observation, sweep: Sweep, mask: np.ndarray
                    ) -> tuple[Lead | None, int | None]:
         """The nearest object that is, or soon will be, where the car is going to drive.
 
         Two checks, and either is enough: a strip along the route, which reaches far, and the
         space that the car's body will really cover, which is exact but reaches less far.
         """
-        cfg, best, best_id = self.cfg, None, None
+        cfg, speed, best, best_id = self.cfg, obs.speed_mps, None, None
         turning = sweep.turn_rad > math.radians(cfg.sweep.turn_deg)
         for t in tracks:
-            free = cfg.car.half_width_m + cfg.path.margin_m
             walker, trusted = t.is_walker, t.hits >= cfg.path.min_predict_hits
-            if walker and t.missed * self.dt > cfg.tracking.max_missed_s and not turning:
+            remembered = walker and t.missed * self.dt > cfg.tracking.max_missed_s
+            velocity = t.velocity
+            if walker:
+                velocity = velocity * min(1.0, cfg.path.walker_max_mps
+                                          / max(float(np.linalg.norm(velocity)), 1e-6))
+            if remembered and not turning:
                 continue  # beside a straight road, a walker outside the picture is not in our way
             along, _ = self._on_route(t.position)
             heading = self.route.heading_at(min(max(along, 0.0), self.route.length))
-            v_along = t.velocity[0] * math.cos(heading) + t.velocity[1] * math.sin(heading)
-            outline = self._outline(t, v_along if trusted and not walker else 0.0)
+            v_along = velocity[0] * math.cos(heading) + velocity[1] * math.sin(heading)
+            beside = False
+            if not walker:
+                ends = [self._on_route(p) for p in t.outline(2)]
+                beside = (trusted and v_along < -cfg.path.oncoming_mps) or (
+                    min(side for _, side in ends) < -cfg.path.other_lane_m
+                    and self._lane_free_beyond(min(a for a, _ in ends), obs, mask))
+            outline = self._outline(t, beside)
+            free = cfg.car.half_width_m + cfg.path.margin_m
             # Check the whole visible width, not only the centre.
             places = [self._on_route(p) for p in outline]
             blocking = [a for a, side in places if abs(side) < free]
@@ -217,14 +250,14 @@ class DrivingAgent:
             # Only walkers: the box of a passing car shrinks at the picture's edge, which looks
             # like sideways movement.
             if not inside and walker and trusted and gap >= -1.0:
-                v_side = -t.velocity[0] * math.sin(heading) + t.velocity[1] * math.cos(heading)
+                v_side = -velocity[0] * math.sin(heading) + velocity[1] * math.cos(heading)
                 # Until the whole car has passed, not only its front.
                 wait = (max(gap, 0.0) + 2 * cfg.car.front_m) / max(speed, 1.0)
                 later = side + v_side * min(cfg.path.prediction_s, wait)
                 inside = abs(v_side) > 0.4 and (abs(later) < free or side * later < 0)
             touch = None
             for moving in ((False, True) if walker and trusted else (False,)):
-                at = first_contact(sweep, outline, t.velocity if moving else np.zeros(2), speed,
+                at = first_contact(sweep, outline, velocity if moving else np.zeros(2), speed,
                                    cfg.path.prediction_s, cfg.car.front_m, cfg.car.half_width_m,
                                    cfg.path.margin_m, cfg.sweep.beside_margin_m)
                 if at is not None:
@@ -240,7 +273,7 @@ class DrivingAgent:
             if not inside or gap < -1.0 or gap > cfg.path.range_m:
                 continue
             if best is None or gap < best.gap_m:
-                best, best_id = Lead(gap, v_along if trusted else 0.0), t.id
+                best, best_id = Lead(gap, v_along if trusted else 0.0, not remembered), t.id
         return best, best_id
 
     def _steering_point(self, points: np.ndarray, obs: Observation) -> tuple[np.ndarray, str]:
@@ -275,7 +308,7 @@ class DrivingAgent:
         steering = self.control.steering
         sweep = predict_sweep(obs.pose, self.route, s, self.pursuit.lookahead(speed),
                               steering.wheelbase_m, math.radians(steering.max_angle_deg), cfg.sweep)
-        lead, lead_id = self._find_lead(tracks, speed, sweep)
+        lead, lead_id = self._find_lead(tracks, obs, sweep, mask)
 
         points = lane_centre(mask, self.camera, cfg.lane, obs.pitch_rad)
         target, source = self._steering_point(points, obs)

@@ -30,6 +30,16 @@ class CameraGeometry:
             result = np.where(angle > 1e-3, self.height_m / np.tan(np.maximum(angle, 1e-3)), np.inf)
         return float(result) if result.ndim == 0 else result
 
+    def pixel(self, forward_m: float, right_m: float, pitch_rad: float = 0.0
+              ) -> tuple[float, float] | None:
+        """Column and row of a road point given from the car's centre, or None if out of view."""
+        z = forward_m - self.forward_m
+        if z < 0.5:
+            return None
+        column = self.width / 2 + self.focal * right_m / z
+        row = self.height / 2 + self.focal * math.tan(math.atan(self.height_m / z) + pitch_rad)
+        return (column, row) if 0 <= column < self.width and 0 <= row < self.height else None
+
     def right(self, column: float | np.ndarray, distance: float | np.ndarray):
         return (column - self.width / 2) / self.focal * distance
 

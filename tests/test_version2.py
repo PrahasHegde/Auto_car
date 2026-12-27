@@ -130,6 +130,45 @@ def test_no_braking_for_an_oncoming_fire_truck():
     assert State.EMERGENCY_BRAKE not in drive_past(truck)
 
 
+def test_no_braking_for_a_truck_standing_in_the_other_lane():
+    objects, speed, x, states = FakeObjects([]), 8.0, 5.0, []
+    points = np.stack([np.arange(0, 200.0), np.zeros(200)], 1)
+    agent = DrivingAgent(Route(points, np.zeros(200, bool)), CAMERA, CFG, CONTROL, DT, FakeLane(), objects)
+    for _ in range(70):
+        z = 40 - x - 1.5
+        left, right = 320 - 320 * 5.45 / z, 320 - 320 * 2.55 / (z + 8.5)
+        objects.found = [Detection(0, 0.9, (max(left, 0.0), 60.0, right, 180 + 320 * 1.6 / z))]
+        obs = Observation(np.zeros((360, 640, 3), np.uint8), Pose(x, 0, 0), 0.0, speed)
+        states.append(agent.step(obs)[1].decision.state)
+        x += speed * DT
+    assert State.EMERGENCY_BRAKE not in states
+
+
+def test_a_bus_standing_across_our_lane_is_never_taken_for_one_beside_it():
+    # From 6 m left of us to 1.2 m left at its rear end: outside the car, inside the margin.
+    class HiddenLane:
+        def predict(self, image):
+            mask = FakeLane().predict(image).copy()
+            mask[:int(180 + 320 * 1.6 / 8) - 4] = False  # the bus hides everything beyond it
+            return mask
+
+    points = np.stack([np.arange(0, 100.0), np.zeros(100)], 1)
+    bus = Detection(0, 0.9, (320 - 320 * 6 / 8, 40.0, 320 - 320 * 1.2 / 8, 180 + 320 * 1.6 / 8))
+    agent = DrivingAgent(Route(points, np.zeros(100, bool)), CAMERA, CFG, CONTROL, DT, HiddenLane(),
+                         FakeObjects([bus]))
+    obs = Observation(np.zeros((360, 640, 3), np.uint8), Pose(5.0, 0.0, 0.0), 0.0, 8.0)
+    for _ in range(12):
+        state = agent.step(obs)[1].decision.state
+    assert state in (State.FOLLOW, State.EMERGENCY_BRAKE)
+
+
+def test_a_remembered_person_slows_the_car_gently():
+    machine = StateMachine(CFG.behavior)
+    decision = machine.step(4, 8, Lead(2, 0, visible=False), None, None)
+    assert decision.state is State.FOLLOW and decision.target_mps == 0 and not decision.full_brake
+    assert StateMachine(CFG.behavior).step(4, 8, Lead(2, 0), None, None).full_brake
+
+
 def test_still_brakes_for_an_oncoming_truck_in_our_lane():
     def truck(z):
         z = max(z, 2.0)

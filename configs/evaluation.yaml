@@ -1,6 +1,7 @@
-# Phase 6: the final test. Nothing in src/, configs/ or scripts/drive.py may change after its first run.
+# The final test of version 2. Nothing in src/, configs/ or scripts/drive.py may change after its first run.
+name: v2                     # version 1 used seeds 800-849; its settings are at the Git tag v1
 town: Town02
-first_seed: 800
+first_seed: 850
 length_m: 400.0
 vehicles: 20
 walkers: 30

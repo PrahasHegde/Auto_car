@@ -31,6 +31,7 @@ class BehaviorConfig:
 class Lead:
     gap_m: float      # from our front bumper
     speed_mps: float  # along our path; negative when it comes towards us
+    visible: bool = True  # False for somebody who is only remembered: slow down, but gently
 
 
 @dataclass(frozen=True)
@@ -49,7 +50,7 @@ class StateMachine:
         self._committed = False
 
     def _is_emergency(self, speed: float, lead: Lead | None) -> bool:
-        if lead is None or speed < 0.3:
+        if lead is None or speed < 0.3 or not lead.visible:
             return False
         c = self.config
         closing = speed - lead.speed_mps

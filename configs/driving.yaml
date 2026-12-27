@@ -34,6 +34,9 @@ path:
   range_m: 45.0
   prediction_s: 2.5          # expect a walker to continue for at most this long
   min_predict_hits: 8
+  walker_max_mps: 2.5        # faster estimates are errors, for example of a half hidden person
+  other_lane_m: 3.0          # a vehicle that reaches this far left may stand in the other lane;
+  free_beyond_m: [3.0, 6.0]  # it does, if we see our own lane this far beyond its front
   oncoming_mps: 1.5          # from this speed towards us, a vehicle counts as oncoming
   oncoming_width_m: 3.0      # its front is at most this wide; the rest of its box is its side
 
