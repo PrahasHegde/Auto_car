@@ -1,4 +1,4 @@
-# Phase 5: the complete driving agent. All values are tuned on Town01 only.
+# The complete driving agent (version 2). All values are tuned on Town01 only.
 car:
   front_m: 2.4               # from the car's centre to its front bumper
   half_width_m: 1.0
@@ -26,12 +26,22 @@ tracking:
   max_missed_s: 0.6
   blind_missed_s: 4.0        # for something large right in front, which the detector may lose
   blind_range_m: 5.0
+  walker_missed_s: 7.0       # for a walker who left the picture at its edge
+  edge_px: 40
 
 path:
   margin_m: 0.4              # free space wanted on each side of the car
   range_m: 45.0
   prediction_s: 2.5          # expect a walker to continue for at most this long
   min_predict_hits: 8
+  oncoming_mps: 1.5          # from this speed towards us, a vehicle counts as oncoming
+  oncoming_width_m: 3.0      # its front is at most this wide; the rest of its box is its side
+
+sweep:                       # the space that the car's body will cover
+  length_m: 14.0
+  step_m: 0.5
+  beside_margin_m: 0.15
+  turn_deg: 20.0
 
 light:
   height_m: 1.25             # housing size, measured on Town01 labels
@@ -43,6 +53,8 @@ light:
   min_view_m: 5.0            # never drive closer than this to a red light
   confirm_frames: 2
   forget_s: 1.0
+  yellow_to_green_s: 8.0     # after yellow comes red, so an earlier green is a mistake
+  give_up_s: 40.0            # a light that has been out of view for this long no longer counts
 
 behavior:
   comfort_mps2: 2.0
@@ -53,3 +65,5 @@ behavior:
   min_ttc_s: 1.2
   contact_gap_m: 1.0
   release_frames: 10
+  keep_clear_m: 14.0         # at green, wait at the stopping point if somebody stands within this
+                             # distance behind it

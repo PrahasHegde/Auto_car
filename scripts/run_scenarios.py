@@ -25,13 +25,13 @@ from src.control.config import load_control_config
 from src.evaluation.driving import shares
 from src.evaluation.overlay import draw
 from src.planning.agent import load_driving_config
-from src.planning.route import Route
+from src.planning.route import Route, wrap_angle
 from src.sim.config import load_config
 from src.sim.drive import RouteDrive, camera_geometry, lights_on_route, place_ego
 from src.sim.session import CarlaSession
 
 log = logging.getLogger("run_scenarios")
-NAMES = ("lead_stops", "walker_early", "walker_late", "red_light")
+NAMES = ("lead_stops", "walker_early", "walker_late", "red_light", "walker_turn", "walker_blind")
 
 
 def straight_start(session: CarlaSession, free_m: float) -> tuple[int, carla.Transform]:
@@ -58,6 +58,22 @@ def light_start(session: CarlaSession) -> tuple[int, carla.Transform]:
         if entry is not None and 50 < entry < 120 and entry in lights_on_route(session.world, route):
             return index, pose
     raise RuntimeError("no suitable junction")
+
+
+def turn_start(session: CarlaSession) -> tuple[int, carla.Transform]:
+    """The first spawn point whose route turns right at a junction 40 to 90 m ahead."""
+    from src.sim.routes import random_route
+
+    world_map = session.world.get_map()
+    for index, pose in enumerate(world_map.get_spawn_points()):
+        route = random_route(world_map, pose.location, 130, 1.0, 1)
+        entry = route.next_junction(0.0)
+        if entry is None or not 40 < entry < 90:
+            continue
+        turn = wrap_angle(route.heading_at(entry + 20) - route.heading_at(entry - 3))
+        if math.radians(70) < turn < math.radians(110):
+            return index, pose
+    raise RuntimeError("no suitable right turn")
 
 
 def pose_on_route(route: Route, distance: float, right: float, z: float) -> carla.Transform:
@@ -88,17 +104,33 @@ def run(name: str, models, out: Path, video: bool) -> dict:
     control = load_control_config(ROOT / "configs" / "control.yaml")
     with CarlaSession(sim) as session:
         session.world.set_weather(carla.WeatherParameters(sun_altitude_angle=60, cloudiness=5))
-        index, pose = light_start(session) if name == "red_light" else straight_start(session, 170)
+        if name == "red_light":
+            index, pose = light_start(session)
+        elif name in ("walker_turn", "walker_blind"):
+            index, pose = turn_start(session)
+        else:
+            index, pose = straight_start(session, 170)
         session.config = replace(sim, ego=replace(sim.ego, spawn_index=index))
         ego = session.spawn_ego()
         camera = session.attach_camera(ego, sim.camera)
-        length = 180.0 if name == "red_light" else 150.0
+        length = {"red_light": 180.0, "walker_turn": 130.0, "walker_blind": 130.0}.get(name, 150.0)
         route = place_ego(session, ego, camera, pose, length, control.route.spacing_m, 1)
         library, ground = session.world.get_blueprint_library(), ego.get_location().z
         other, light, closest, wait_from = None, None, [math.inf], [None]
         if name == "lead_stops":
             other = session.try_spawn(library.find("vehicle.audi.tt"),
                                       pose_on_route(route, 30, 0, ground + 0.3))
+        elif name in ("walker_turn", "walker_blind"):
+            # Walks in the direction of our right turn: 2 m to its left and in view, or crossing to
+            # its inner side, where the camera loses sight. The light is green.
+            entry = route.next_junction(0.0)
+            for signal in session.world.get_actors().filter("traffic.traffic_light*"):
+                signal.set_state(carla.TrafficLightState.Green)
+                signal.freeze(True)
+            turn_at = entry + (9.0 if name == "walker_turn" else 6.0)
+            after = route.heading_at(entry + 20)
+            other = session.try_spawn(library.find("walker.pedestrian.0015"),
+                                      pose_on_route(route, turn_at, -2.0, ground + 1.2))
         elif name.startswith("walker"):
             other = session.try_spawn(library.find("walker.pedestrian.0015"),
                                       pose_on_route(route, 70, 4.5, ground + 1.2))
@@ -129,6 +161,14 @@ def run(name: str, models, out: Path, video: bool) -> dict:
                     other.apply_control(carla.VehicleControl(brake=1.0))
                 else:
                     other.enable_constant_velocity(carla.Vector3D(9.0, 0, 0))
+            elif name in ("walker_turn", "walker_blind"):
+                if progress > turn_at - 8.0 or started[0]:
+                    started[0] = started[0] or now
+                    # After a while the person walks off to the left, or we would follow forever.
+                    way = after - (1.2 if now - started[0] > 7 else 0.0)
+                    other.apply_control(carla.WalkerControl(
+                        carla.Vector3D(math.cos(way), math.sin(way), 0),
+                        0.8 if name == "walker_turn" else 1.0, False))
             elif name.startswith("walker"):
                 trigger = 25.0 if name == "walker_early" else 14.0
                 if 70 - progress - driving.car.front_m < trigger or started[0]:
@@ -158,6 +198,8 @@ def run(name: str, models, out: Path, video: bool) -> dict:
                 writer.release()
             if light is not None:
                 light.freeze(False)
+            elif name in ("walker_turn", "walker_blind"):
+                next(iter(session.world.get_actors().filter("traffic.traffic_light*"))).freeze(False)
         report = {"scenario": name, "outcome": result.outcome, "collisions": result.collisions,
                   "red_violations": result.red_violations,
                   "states": shares([r["state"] for r in result.rows]),
@@ -187,7 +229,8 @@ def main() -> int:
         log.info("%s", json.dumps(reports[-1]))
     (out / "scenarios.json").write_text(json.dumps(reports, indent=2), encoding="utf-8")
     good = [r["outcome"] == "completed" and not r["collisions"] and not r["red_violations"]
-            and r.get("closest_gap_while_moving_m", 9.0) >= 1.0 for r in reports]
+            and r.get("closest_gap_while_moving_m", 9.0) >= (0.5 if r["scenario"] in NAMES[4:]
+                                                             else 1.0) for r in reports]
     print(f"\n{sum(good)} of {len(good)} scenarios passed. Saved in {out}")
     return 0 if all(good) else 1
 

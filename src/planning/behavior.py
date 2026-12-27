@@ -24,6 +24,7 @@ class BehaviorConfig:
     min_ttc_s: float
     contact_gap_m: float
     release_frames: int
+    keep_clear_m: float
 
 
 @dataclass(frozen=True)
@@ -69,8 +70,8 @@ class StateMachine:
         needed = speed ** 2 / (2 * max(stop_gap, 0.1))
         if self._stopping:
             return True
-        if self._committed:
-            return False
+        if self._committed and speed > 1.0:
+            return False  # still rolling through
         limit = c.yellow_mps2 if colour == "yellow" else c.hard_mps2 + 1.0
         if speed > 1.0 and needed > limit:
             self._committed = True  # too late to stop before the junction
@@ -82,6 +83,9 @@ class StateMachine:
              stop_gap: float | None) -> Decision:
         c = self.config
         stop = self._must_stop(speed, colour, stop_gap)
+        if colour == "green" and stop_gap is not None and stop_gap > -0.5 and lead is not None \
+                and lead.speed_mps < 0.5 and lead.gap_m < stop_gap + c.keep_clear_m:
+            stop = True  # the way is blocked: wait where the light can still be seen
         if self._is_emergency(speed, lead):
             self._calm = 0
             self.state = State.EMERGENCY_BRAKE

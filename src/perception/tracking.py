@@ -22,6 +22,8 @@ class TrackingConfig:
     max_missed_s: float
     blind_missed_s: float
     blind_range_m: float
+    walker_missed_s: float
+    edge_px: float
 
 
 @dataclass(frozen=True)
@@ -35,6 +37,7 @@ class Measurement:
     label: str
     box: tuple[float, float, float, float]
     in_front: bool = False  # covers the middle of the picture
+    edge_px: float = math.inf  # from the box to the nearest side of the picture
 
 
 @dataclass
@@ -47,6 +50,10 @@ class Track:
     missed: int = 0
     labels: dict[str, int] = field(default_factory=dict)
     in_path: bool = False        # decided by the planner while the object is visible
+
+    @property
+    def is_walker(self) -> bool:
+        return max(self.labels, key=self.labels.get) == "pedestrian"
 
     @property
     def position(self) -> np.ndarray:
@@ -115,6 +122,8 @@ class Tracker:
             return 1  # seen only once or twice, so probably a false detection
         if t.last.in_front and t.last.distance_m < c.blind_range_m:
             return c.blind_missed_s / self.dt
+        if t.is_walker and t.last.edge_px < c.edge_px:
+            return c.walker_missed_s / self.dt  # still there, only outside the picture
         return c.max_missed_s / self.dt
 
     def _correct(self, t: Track, m: Measurement) -> None:
