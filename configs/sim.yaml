@@ -8,6 +8,9 @@ server:
   quality: Low
   graphics_api: dx12     # dx11 loses the GPU when a camera is attached
   texture_pool_mb: 1000  # CARLA defaults to 4000, all of this GPU's VRAM
+  # Map file to open for a town. Plain Town02 crashes CARLA 0.9.16 at Low quality;
+  # Town02_Opt is the same town stored in layers and is stable.
+  map_files: {Town02: Town02_Opt}
   window_width: 640
   window_height: 360
 

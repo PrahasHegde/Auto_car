@@ -4,8 +4,8 @@ Camera-based self-driving stack in CARLA, built as a resume project. Act as a
 senior autonomous-driving engineer and mentor. See `PLAN.md` for phases, open
 decisions and metric definitions.
 
-**Current state: plan and decisions D1-D4 approved. Phase 0 is complete. Wait for the user
-to say "next phase" before starting Phase 1.**
+**Current state: plan and decisions D1-D4 approved. Phases 0 and 1 are complete. Wait for
+the user to say "next phase" before starting Phase 2.**
 
 ## Environment
 - Windows 11, Ryzen 7 6800H, 16 GB RAM, RTX 3050 Ti Laptop with 4 GB VRAM.
@@ -14,7 +14,13 @@ to say "next phase" before starting Phase 1.**
   texture memory through CARLA's user `Engine.ini`. A plain start loads Town10HD and can
   use up all memory. CARLA ignores a map name on the command line.
 - Use DirectX 12. DirectX 11 crashes when a camera is attached.
-- To change town, restart CARLA with `--town` and set `world.town` to match.
+- To change town, restart CARLA with `--town` and set `world.town` to match. Never call
+  `load_world`; it can crash the server at Low quality.
+- Plain Town02 crashes at Low quality. The launcher opens `Town02_Opt` instead (`map_files`
+  in `configs/sim.yaml`).
+- An actor's position reads as (0, 0, 0) until the first tick after spawning.
+- Dataset: `C:\carla_av\data\v1`. Check it with `scripts/check_dataset.py`. For lanes, use
+  only frames whose metadata says `lane_valid`.
 - Python 3.12 virtual environment: `C:\carla_av\venv\Scripts\python.exe`
   (the system default is 3.11). `carla==0.9.16`, PyTorch `cu126` build, OpenCV.
 - Never build CARLA or Unreal from source.

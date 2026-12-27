@@ -61,6 +61,7 @@ def main() -> int:
         log.error("CARLA not found at %s", cfg.executable)
         return 1
     town = args.town or config.world.town
+    town = cfg.map_files.get(town, town)
     if not (Path(cfg.executable).parent / f"CarlaUE4/Content/Carla/Maps/{town}.umap").exists():
         log.error("CARLA has no map called %s", town)
         return 1

@@ -13,7 +13,7 @@ results are added as each phase is built.
 | Phase | Topic | Status |
 |---|---|---|
 | 0 | Setup | Done |
-| 1 | Dataset | Not started |
+| 1 | Dataset | Done |
 | 2 | Lanes | Not started |
 | 3 | Objects | Not started |
 | 4 | Control | Not started |
@@ -499,6 +499,132 @@ be part of the town itself. Labels based only on CARLA's list of vehicles would 
 which would teach the detector to ignore a visible car. Labels made from the segmentation
 image should include it. We will check this in Phase 1.
 
+### Phase 1: Dataset
+
+**Purpose:** create thousands of labelled images without drawing a single label by hand.
+
+| File | Job |
+|---|---|
+| `configs/dataset.yaml` | Sizes, weather types, traffic, and the rules for keeping a label |
+| `src/perception/camera.py` | Pinhole geometry: 3D points to pixels |
+| `src/sim/labeling.py` | Turns segmentation images into boxes and lane masks |
+| `src/sim/traffic.py` | Spawns cars, bikes and pedestrians |
+| `src/sim/recorder.py` | Drives one session and saves its frames and labels |
+| `src/sim/dataset_config.py` | Reads the settings and plans the sessions |
+| `scripts/record_dataset.py` | Records everything, and continues after an interruption |
+| `scripts/check_dataset.py` | Checks files, counts classes, draws samples |
+
+```powershell
+& $py scripts\check_dataset.py     # needs no simulator
+```
+
+To record again from nothing, delete `C:\carla_av\data\v1` first, then:
+
+```powershell
+& $py scripts\start_carla.py --offscreen --town Town01
+& $py scripts\record_dataset.py --split train --split val
+# stop CARLA (it has no window; end CarlaUE4-Win64-Shipping in Task Manager), then:
+& $py scripts\start_carla.py --offscreen --town Town02
+& $py scripts\record_dataset.py --split test
+```
+
+#### What is in the dataset
+
+| Split | Town | Frames | Usable lanes | Vehicle | Pedestrian | Red | Yellow | Green |
+|---|---|---|---|---|---|---|---|---|
+| Train | Town01 | 4,800 | 3,897 | 3,566 | 4,389 | 1,133 | 204 | 528 |
+| Validation | Town01 | 1,200 | 906 | 918 | 1,110 | 346 | 44 | 144 |
+| Test | Town02 | 1,520 | 1,163 | 2,338 | 2,831 | 430 | 76 | 224 |
+
+The last five columns count labelled objects. Every split has the same number of frames
+from each of eight conditions: clear day, clear sunset, cloudy day, wet day, rainy day,
+rainy sunset, clear night and rainy night.
+
+```text
+C:\carla_av\data\v1\
+  images\<split>\      camera pictures
+  labels\<split>\      one line per object, YOLO format
+  lane_masks\<split>\  white where the car's own lane is
+  meta\<split>\        one file per session: weather, junction flag, object distances
+  samples\             pictures with the labels drawn on top
+```
+
+Example labels from the unseen town on a rainy night. Blue is a vehicle, pink is a
+pedestrian, and teal is the lane:
+
+![Labels on a rainy night in Town02](docs/images/labels_test_rain_night.jpg)
+
+#### How a label is made
+
+1. The normal camera and an instance-segmentation camera take a picture from the same
+   place at the same step.
+2. In the segmentation image, the red channel says **what** a pixel is and the other two
+   say **which** object it belongs to.
+3. We draw the tightest box around each object's pixels.
+4. A bike and its rider have the same object number, so they get one vehicle box.
+5. For traffic lights, the object number tells us which light it is, and CARLA tells us its
+   colour.
+
+#### Which objects are left out, and why
+
+| Rule | Reason |
+|---|---|
+| Shorter than 10 pixels (7 for lights) | Too small to recognise. A 1.7 m person is 10 pixels tall at about 54 m |
+| Visible pixels under 15% of the object's full projected box | Mostly hidden |
+| Lights facing other roads | They do not apply to us |
+| Lights cut off by the picture edge | The lit lamp may be outside the picture |
+| Frames just after a light changes | The picture and the state might not match |
+
+Fully hidden objects have no visible pixels, so they never get a label.
+
+These rules have a cost. A distant car that is visible but too small counts as background,
+so a detector that finds it will be marked wrong in Phase 3.
+
+#### How the lane mask is made
+
+CARLA's map gives the centre and width of the lane. We take points along both edges up to
+45 m ahead, project them into the picture, and fill the area between them. Pixels that are
+not road, such as a car in front, are removed. The mask stops at a junction. Frames inside
+or right at a junction are marked `lane_valid: false` and are not used for lanes.
+
+#### How we know that the labels are right
+
+- We looked at samples from different weather types and both towns.
+- The checker compares every traffic-light label with the picture itself: red lamps are on
+  top and green ones at the bottom. For lights at least 15 pixels tall, 2,104 agreed, 0
+  disagreed, and 415 were not clear enough to judge.
+- It also checks that no file is missing and that no frame is in the wrong town's split.
+
+#### Known limits of the dataset
+
+- Yellow lights are rare, even though we made CARLA's yellow phase longer.
+- Training and validation use different recordings but the same streets, so validation
+  scores will look better than test scores.
+- At Low quality the daytime sky turns black when it is very cloudy.
+- Parked cars that belong to the town have no known distance, so only the size rule is
+  applied to them.
+
+#### Debugging story: the crash in Town02
+
+CARLA kept crashing while recording Town02. The useful step was replaying the same seeded
+session: it stopped at frame 48 every time. A repeatable failure can be tested, so we
+changed one thing at a time:
+
+| Change | Result |
+|---|---|
+| Show the window instead of hiding it | Still stops at frame 48 |
+| Larger texture limit | Still stops at frame 48 |
+| Distance fields turned off | Still stops at frame 48 |
+| Epic quality instead of Low | Works, but slower |
+| `Town02_Opt` map, Low quality | Works, and faster |
+
+The fault is inside CARLA, and others have reported similar crashes at Low quality. We did
+not fix CARLA; we found a stable way around it.
+
+A second lesson came from a mistake. Some frames had no lane label, and it looked as if
+bridges were being missed, so the recording was stopped. Checking showed that all of those
+frames were at junctions, where having no label is correct. Test an idea before acting on it.
+
 ## 12. Questions to test yourself
 
 1. Why does a one-pixel error matter more at 40 m than at 20 m?
@@ -507,6 +633,8 @@ image should include it. We will check this in Phase 1.
 4. What would happen without hysteresis?
 5. Why does good driving in synchronous mode not prove real-time performance?
 6. Why is the controller first tested without the camera?
+7. Why do we leave out a traffic light that is cut off by the picture edge?
+8. Why does replaying the same seed help when hunting a crash?
 
 If you can answer these in your own words, you can explain the core of this project
 in an interview.

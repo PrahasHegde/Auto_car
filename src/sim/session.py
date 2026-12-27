@@ -9,7 +9,7 @@ from types import TracebackType
 import carla
 import numpy as np
 
-from src.sim.config import CameraConfig, SimConfig
+from src.sim.config import CameraConfig, SimConfig, town_of
 from src.sim.images import bgra_to_bgr
 from src.sim.sync import wait_for_frame
 
@@ -82,9 +82,11 @@ class CarlaSession:
     def _prepare_world(self) -> None:
         cfg = self.config.world
         self.world = self.client.get_world()
-        if self.world.get_map().name.split("/")[-1] != cfg.town:
-            log.info("Loading %s", cfg.town)
-            self.world = self.client.load_world(cfg.town)
+        running = town_of(self.world.get_map().name)
+        if running != cfg.town:
+            # Switching towns inside a running server can crash it at Low quality.
+            raise RuntimeError(f"CARLA is running {running}, not {cfg.town}. Close it and run "
+                               f"scripts/start_carla.py --town {cfg.town}")
         self._original = self.world.get_settings()
         if self._original.synchronous_mode:
             # A killed script left this behind. Restoring it would freeze the server.

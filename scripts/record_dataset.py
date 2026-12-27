@@ -13,7 +13,7 @@ from _bootstrap import DEFAULT_CONFIG, ROOT
 import carla
 import yaml
 
-from src.sim.config import load_config
+from src.sim.config import load_config, town_of
 from src.sim.dataset_config import load_dataset_config, plan_sessions
 from src.sim.labeling import CLASS_NAMES
 from src.sim.recorder import SessionRecorder
@@ -53,7 +53,7 @@ def main() -> int:
 
     client = carla.Client(sim.server.host, sim.server.port)
     client.set_timeout(sim.server.timeout_s)
-    town = client.get_world().get_map().name.split("/")[-1]
+    town = town_of(client.get_world().get_map().name)
     # Changing town inside a running server is slow and unstable, so skip those sessions.
     here = [r for r in todo if r.plan.town == town]
     if len(here) < len(todo):

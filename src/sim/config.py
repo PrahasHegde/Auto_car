@@ -21,6 +21,7 @@ class ServerConfig:
     quality: str
     graphics_api: str
     texture_pool_mb: int
+    map_files: dict[str, str]
     window_width: int
     window_height: int
 
@@ -76,6 +77,11 @@ class SimConfig:
     ego: EgoConfig
     camera: CameraConfig
     output: OutputConfig
+
+
+def town_of(map_name: str) -> str:
+    """'Carla/Maps/Town02_Opt' -> 'Town02'. The _Opt maps have the same roads."""
+    return map_name.split("/")[-1].removesuffix("_Opt")
 
 
 def _build(cls: type[T], section: str, raw: Any) -> T:

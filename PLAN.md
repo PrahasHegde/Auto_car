@@ -1,6 +1,6 @@
 # Project plan: camera-based self-driving in CARLA
 
-Status: plan and decisions D1-D4 approved. **Phase 0 is complete.** Phase 1 has not started.
+Status: plan and decisions D1-D4 approved. **Phases 0 and 1 are complete.** Phase 2 has not started.
 
 ## 1. Goal
 
@@ -44,6 +44,15 @@ applies from `configs/sim.yaml`:
 Measured with one 640x360 RGB camera on Town01, Low quality, no NPCs: 2.4 GB of VRAM
 in use by all programs, 2.1 GB of RAM used by CARLA, about 121 simulation steps per
 second over 5,000 steps. About 1.7 GB of VRAM is left for both models.
+
+### Update after Phase 1 (2026-12-27)
+
+- The dataset has 4,800 training and 1,200 validation frames from Town01, and 1,520 test
+  frames from Town02. It is stored in `C:\carla_av\data\v1` (about 0.7 GB).
+- Plain Town02 crashes CARLA 0.9.16 at Low quality, always at the same place. The launcher
+  uses `Town02_Opt`, the same town stored in layers. **All Town02 work, including Phase 6,
+  must use it.**
+- Yellow lights are rare (204 in training), so expect that class to be the weakest.
 
 ## 3. Decisions (approved)
 
