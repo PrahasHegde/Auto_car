@@ -80,7 +80,7 @@ def main() -> int:
     data = load_dataset_config(ROOT / "configs" / "dataset.yaml")
     town = data.splits[args.split].town
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    detector = ObjectDetector(cfg["weights"], cfg["image_size"], cfg["confidence"], cfg["nms_iou"],
+    detector = ObjectDetector(ROOT / cfg["weights"], cfg["image_size"], cfg["confidence"], cfg["nms_iou"],
                               device)
 
     # Part 1: standard mAP, computed by Ultralytics over all confidence levels.
@@ -139,7 +139,7 @@ def main() -> int:
 
     speed = {}
     for where, images in ((device, speed_images), ("cpu", speed_images[:60])):
-        timed = ObjectDetector(cfg["weights"], cfg["image_size"], cfg["confidence"],
+        timed = ObjectDetector(ROOT / cfg["weights"], cfg["image_size"], cfg["confidence"],
                                cfg["nms_iou"], where)
         for image in images[:20]:
             timed.detect(image)

@@ -104,7 +104,7 @@ def main() -> int:
     height_m, at_m = raw["camera_height_m"], raw["evaluation"]["centre_distance_m"]
     data = load_dataset_config(ROOT / "configs" / "dataset.yaml")
     town = data.splits[args.split].town
-    weights, threshold = raw["model"]["weights"], raw["model"]["threshold"]
+    weights, threshold = ROOT / raw["model"]["weights"], raw["model"]["threshold"]
     classical = ClassicalLaneDetector(ClassicalLaneConfig(**raw["classical"]), k, height_m)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     methods = {LEARNED: LearnedLaneDetector(weights, device, threshold), CLASSICAL: classical,

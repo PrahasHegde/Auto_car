@@ -96,7 +96,7 @@ def main() -> int:
     schedule = torch.optim.lr_scheduler.OneCycleLR(optimizer, cfg["learning_rate"],
                                                    total_steps=epochs * len(train_loader))
     scaler = torch.amp.GradScaler("cuda")
-    weights = Path(raw["model"]["weights"])
+    weights = ROOT / raw["model"]["weights"]
     if args.quick:
         weights = weights.with_name("quick_test.pt")
     weights.parent.mkdir(parents=True, exist_ok=True)

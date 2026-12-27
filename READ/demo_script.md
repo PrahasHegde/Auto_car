@@ -2,8 +2,8 @@
 
 The finished video is 40 seconds long, Full HD, 20 frames per second and has no sound:
 
-- `C:\carla_av\runs\demo\demo.mp4`: best quality, 127 MB
-- `C:\carla_av\runs\demo\demo_small.mp4`: for uploading, 30 MB
+- `video/demo.mp4`: best quality, 127 MB
+- `video/demo_small.mp4`: for uploading, 30 MB
 
 | Time | Content |
 |---|---|

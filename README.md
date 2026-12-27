@@ -128,7 +128,7 @@ uv pip install --python $py -r requirements.txt
 & $py -m pytest
 ```
 
-The dataset and trained weights are too large for Git. Make them with these steps; recording and
+The dataset and trained weights are not in Git. Make them with these steps; recording and
 training take several hours:
 
 ```powershell

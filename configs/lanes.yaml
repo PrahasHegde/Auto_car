@@ -21,7 +21,7 @@ classical:
   draw_far_m: 45.0
 
 model:
-  weights: C:\carla_av\weights\lane_lraspp.pt
+  weights: weights/lane_lraspp.pt
   threshold: 0.5
 
 training:

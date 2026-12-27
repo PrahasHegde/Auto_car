@@ -1,7 +1,7 @@
 # Phase 3: object detection with YOLO11n (Ultralytics, AGPL-3.0).
 model:
   base_weights: C:\carla_av\weights\yolo11n.pt      # pretrained on COCO photos
-  weights: C:\carla_av\weights\objects_yolo11n.pt   # our fine-tuned result
+  weights: weights/objects_yolo11n.pt   # our fine-tuned result
   image_size: 960      # larger than the 640 px camera image, which helps small objects
   confidence: 0.25
   nms_iou: 0.6

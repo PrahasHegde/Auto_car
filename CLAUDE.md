@@ -21,8 +21,8 @@ Only start new work when the user asks.**
 - An actor's position reads as (0, 0, 0) until the first tick after spawning.
 - In Town02 the visible road is 0.22 m above the map height (0 in Town01). Use the height of
   the car, not of the waypoint, when projecting map points into the picture.
-- Lane weights: `C:\carla_av\weights\lane_lraspp.pt`. Report lane-centre error as well as IoU.
-- Object weights: `C:\carla_av\weights\objects_yolo11n.pt`. Riders are sometimes labelled as
+- Lane weights: `weights/lane_lraspp.pt`. Report lane-centre error as well as IoU.
+- Object weights: `weights/objects_yolo11n.pt`. Riders are sometimes labelled as
   pedestrians: brake for anything in the path, whatever its label.
 - OneDrive can use 6 GB of memory. Ask the user to keep it closed while training or driving.
 - Run only one simulator script at a time. `TrafficLight.freeze` freezes every light in the town.
@@ -33,7 +33,8 @@ Only start new work when the user asks.**
 - Python 3.12 virtual environment: `C:\carla_av\venv\Scripts\python.exe`
   (the system default is 3.11). `carla==0.9.16`, PyTorch `cu126` build, OpenCV.
 - Never build CARLA or Unreal from source.
-- The repository is inside OneDrive. The environment, datasets, weights and runs go in
+- The repository is inside OneDrive. The trained weights (`weights/`) and demo video (`video/`)
+  are here but not in Git. The environment, datasets and runs go in
   `C:\carla_av\`.
 
 ## Honest results

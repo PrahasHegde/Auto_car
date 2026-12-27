@@ -42,8 +42,8 @@ log = logging.getLogger("drive")
 def load_models() -> tuple[LearnedLaneDetector, ObjectDetector]:
     lanes = yaml.safe_load((ROOT / "configs" / "lanes.yaml").read_text(encoding="utf-8"))["model"]
     objects = yaml.safe_load((ROOT / "configs" / "objects.yaml").read_text(encoding="utf-8"))["model"]
-    return (LearnedLaneDetector(lanes["weights"], "cuda", lanes["threshold"]),
-            ObjectDetector(objects["weights"], objects["image_size"], objects["confidence"],
+    return (LearnedLaneDetector(ROOT / lanes["weights"], "cuda", lanes["threshold"]),
+            ObjectDetector(ROOT / objects["weights"], objects["image_size"], objects["confidence"],
                            objects["nms_iou"], "cuda"))
 
 

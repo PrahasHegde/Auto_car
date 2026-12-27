@@ -104,7 +104,7 @@ second over 5,000 steps. About 1.7 GB of VRAM is left for both models.
 | # | Decision | Recommendation | Why |
 |---|---|---|---|
 | D1 | CARLA is missing | Download the official 0.9.16 zip, unpack to `C:\CARLA`, delete the zip | Everything depends on it |
-| D2 | Where large files go | Code stays here. The virtual environment, datasets, weights and run logs go in `C:\carla_av\` | OneDrive would upload gigabytes and can lock files during training |
+| D2 | Where large files go | *Changed after Phase 6: the trained weights and the demo video are now in this folder, but not in Git.* Code stays here. The virtual environment, datasets, weights and run logs go in `C:\carla_av\` | OneDrive would upload gigabytes and can lock files during training |
 | D3 | Object detector | Ultralytics YOLO11n, with this repository released under **AGPL-3.0** | Best tooling. AGPL is fine for a public resume project, but restrictive in closed-source products. The alternative is YOLOX-Nano (Apache-2.0), which takes more work |
 | D4 | Where to stop at a red light | The light's **state** comes only from the camera. The **stop position** comes from where the route enters the junction | Your rules allow route waypoints for navigation. The README will state this clearly |
 

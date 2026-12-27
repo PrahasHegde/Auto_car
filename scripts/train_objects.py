@@ -79,7 +79,7 @@ def main() -> int:
             cache=False, **options)
     if not args.quick:
         best = runs / name / "weights" / "best.pt"
-        shutil.copy2(best, model_cfg["weights"])
+        shutil.copy2(best, ROOT / model_cfg["weights"])
         log.info("Best weights copied to %s", model_cfg["weights"])
     return 0
 

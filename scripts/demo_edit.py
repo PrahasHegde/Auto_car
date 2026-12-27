@@ -236,7 +236,8 @@ def main() -> int:
     parser.add_argument("--folder", type=Path, default=Path(r"C:\carla_av\runs\demo"))
     args = parser.parse_args()
     plan = json.loads(args.plan.read_text(encoding="utf-8"))
-    out = args.folder / "demo.mp4"
+    out = ROOT / "video" / "demo.mp4"
+    out.parent.mkdir(exist_ok=True)
     writer, count = video_writer(out), [0]
 
     def write(image: Image.Image) -> None:
